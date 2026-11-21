@@ -23,6 +23,15 @@ E2E 回归用 Playwright（测试位于 `e2e/`，运行 `pnpm e2e`）：
 - dev server（9527）由 Playwright webServer 自动拉起或复用已在运行的实例
 - 新组件的回归用例按 `e2e/<组件>.spec.ts` 扩展，选择器优先复用组件稳定的业务类名（如 `.ah-form-detail-cell`）
 
+## 版本发布（全自动，禁止手动干预）
+
+版本发布由 CI 全自动完成，任何人和 AI 都**不需要也不要**手动发布：
+
+- 推送到 `main` 分支后，`.github/workflows/npm-publish.yml` 会自动执行 `semantic-release`：发 npm 包、打 git tag、写 `CHANGELOG.md`、建 GitHub Release。同时 `static.yml` 会自动部署文档到 GitHub Pages。
+- 版本号完全由 commit message 决定（angular 规范）：`fix:` → patch，`feat:` → minor，`BREAKING CHANGE` footer 或 `type!:` → major，其余 type（`chore:`/`docs:` 等）不发版。
+- 因此：**不要手动改 `package.json` 的 `version`**（CI 会覆盖它）、**不要运行 `npm publish` / `pnpm publishNpm`**、**不要手动打 tag 或建 Release**。
+- 发布失败（如 CI 报错）时，先检查 commit message 是否符合规范、CI 日志哪里出错，而不是试图本地发版绕过。
+
 ## Skills 约定
 
 项目级 skill 真源在仓库内，修改后必须同步到用户主目录下的同名 skill（供其他项目全局使用）：
