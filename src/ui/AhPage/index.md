@@ -37,7 +37,7 @@ AhPageContent 是用于展示表格数据的页面容器组件，支持分页、
 | searchMode | 查询触发模式：`instant` 即时触发（默认）；`submit` 条件只暂存，点「查询」统一提交 | `'instant' \| 'submit'` | `'instant'` |
 | syncUrl | 筛选条件同步到 URL query（replaceState，不产生历史栈）；刷新/分享/前进后退可还原 | `boolean \| { keys?: string[] }` | `false` |
 | onError | 请求失败回调；默认 `message.error` 提示并保留旧数据 | `(e: unknown) => void` | - |
-| filterFields | 声明式筛选字段（配置即表单）。`type`: `select`/`multiSelect`/`input`/`dateRange`；`defaultVisible` 为外露 chip。传入后左栏由配置渲染，未传时沿用 `searchForm` | `IAhFilterField[]` | - |
+| filterFields | 声明式筛选字段（配置即表单）。`type`: `select`/`multiSelect`/`input`/`date`/`month`/`dateRange`；`defaultVisible` 为外露 chip。传入后左栏由配置渲染，未传时沿用 `searchForm` | `IAhFilterField[]` | - |
 | filterViews | 筛选视图管理。默认 localStorage（`storageKey` 隔离）；传 `views` 受控，配合 `onSave/onDelete/onSelect` 接后端；`false` 关闭视图栏 | `IAhFilterViewsConfig \| false` | 传 `filterFields` 时自动开启，否则需显式传入 |
 | title | 功能名称（div 新布局）。显示在视图栏最左侧、视图名称的左边，右侧以分隔线隔开；无视图时单独显示 | `ReactNode` | - |
 | description | 功能解释（div 新布局）。显示在视图栏右侧，位于 `headerRightRender` 之前 | `ReactNode` | - |
@@ -56,7 +56,7 @@ AhPageContent 是用于展示表格数据的页面容器组件，支持分页、
 | style | 容器样式 | `CSSProperties` | - |
 | debounceTime | 防抖时间 | `number` | `400/500` |
 
-日期范围条件和传统轻量筛选的时间字段都使用 DatePickerPlus 面板。声明式条件可以通过 `fieldProps.presets` 覆盖默认预设。
+单日、月份、日期范围条件和传统轻量筛选的时间字段都使用 DatePickerPlus 面板。单日和月份分别输出 YYYY-MM-DD 和 YYYY-MM 字符串。声明式条件可以通过 `fieldProps.presets` 覆盖默认预设。
 
 ## Ref 方法
 

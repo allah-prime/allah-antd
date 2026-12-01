@@ -41,3 +41,25 @@ test('声明式筛选弹层允许从原生预设选取日期', async ({ page }) 
   await expect(row.locator('.ant-picker-input input').first()).toHaveValue('2026-11-30');
   await expect(row.locator('.ant-picker-input input').last()).toHaveValue('2026-11-30');
 });
+
+test('日期和月份字段使用预设、回显原字符串并可清空', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+08:00'));
+  await page.goto(`${demo}9?routeId=uis%2FAhPage%2Findex`);
+  await page.getByRole('button', { name: /筛选.*个条件/ }).click({ timeout: 55_000 });
+  for (const { label, preset, expected } of [
+    { label: '销售日期', preset: '昨日', expected: '2026-11-30' },
+    { label: '会计月份', preset: '上月', expected: '2026-11' }
+  ]) {
+    await page.getByRole('button', { name: /添加筛选条件/ }).click();
+    const row = page.locator('.ah-cond-row').last();
+    await row.getByRole('combobox').click();
+    await page.locator('.ant-select-dropdown:visible').getByText(label, { exact: true }).click();
+    const input = row.getByRole('textbox', { name: label });
+    await input.click();
+    await page.locator('.ant-picker-presets:visible').getByText(preset, { exact: true }).click();
+    await expect(input).toHaveValue(expected);
+    await row.locator('.ant-picker').hover();
+    await row.locator('.ant-picker-clear').click();
+    await expect(input).toHaveValue('');
+  }
+});

@@ -56,13 +56,13 @@ export type IAhFilterField = {
   name: string;
   label: string;
   /** 值控件类型，默认 select */
-  type?: 'select' | 'multiSelect' | 'input' | 'dateRange';
+  type?: 'select' | 'multiSelect' | 'input' | 'date' | 'month' | 'dateRange';
   options?: Array<{ label: string; value: string | number; color?: string }>;
   /** 与 options 二选一，key 为值、value 为文案 */
   valueEnum?: Record<string, React.ReactNode>;
   /** 菜单类字段的选项超过该数量时显示搜索框，默认 8 */
   searchThreshold?: number;
-  /** 透传给值控件（antd Select / Input / RangePicker） */
+  /** 透传给值控件（Select / Input / DatePickerPlus） */
   fieldProps?: Record<string, unknown>;
   /** 默认以 chip 外露（即使没有值），如「状态类型」「处理人」 */
   defaultVisible?: boolean;

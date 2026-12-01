@@ -1,3 +1,4 @@
+import { dateUtils } from '@allahjs/utils';
 import {
   CheckOutlined,
   CloseCircleFilled,
@@ -8,12 +9,11 @@ import {
 } from '@ant-design/icons';
 import { Button, Input, Popover, Select } from 'antd';
 import dayjs from 'dayjs';
-import DatePickerPlus from '../DatePickerPlus';
 import { useState } from 'react';
-import { dateUtils } from '@allahjs/utils';
 import type { IAhFilterField } from '../ahAntdTypes';
-import { isEmptyFilterValue } from './filterUtils';
+import DatePickerPlus from '../DatePickerPlus';
 import './filterBar.less';
+import { isEmptyFilterValue } from './filterUtils';
 
 type IValues = Record<string, unknown>;
 type IOption = { label: React.ReactNode; value: string | number; color?: string };
@@ -49,19 +49,19 @@ const MenuControl = ({ field, value, onChange, chip }: IControlProps) => {
   const selected = toArray(value);
   const searchable = options.length > (field.searchThreshold ?? 8);
   const shown = keyword
-    ? options.filter((item) => String(item.label).toLowerCase().includes(keyword.toLowerCase()))
+    ? options.filter(item => String(item.label).toLowerCase().includes(keyword.toLowerCase()))
     : options;
   const text = selected.length
     ? options
-        .filter((item) => selected.includes(item.value))
-        .map((item) => item.label)
+        .filter(item => selected.includes(item.value))
+        .map(item => item.label)
         .join('，') || selected.join('，')
     : '全部';
 
   const toggle = (optionValue: string | number) => {
     if (multiple) {
       const next = selected.includes(optionValue)
-        ? selected.filter((item) => item !== optionValue)
+        ? selected.filter(item => item !== optionValue)
         : [...selected, optionValue];
       onChange(next.length ? next : undefined);
       return;
@@ -81,11 +81,11 @@ const MenuControl = ({ field, value, onChange, chip }: IControlProps) => {
           prefix={<SearchOutlined />}
           variant="borderless"
           value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          onChange={e => setKeyword(e.target.value)}
         />
       )}
       <div className="ah-menu-list">
-        {shown.map((item) => (
+        {shown.map(item => (
           <div
             key={item.value}
             className={`ah-menu-item${selected.includes(item.value) ? ' ah-menu-item-active' : ''}`}
@@ -107,7 +107,7 @@ const MenuControl = ({ field, value, onChange, chip }: IControlProps) => {
       placement="bottomLeft"
       arrow={false}
       open={open}
-      onOpenChange={(next) => {
+      onOpenChange={next => {
         setOpen(next);
         if (!next) {
           setKeyword('');
@@ -152,7 +152,7 @@ const InputControl = ({ field, value, onChange, width }: IControlProps) => {
       style={{ width }}
       {...(field.fieldProps as object)}
       value={text}
-      onChange={(e) => {
+      onChange={e => {
         setText(e.target.value);
         if (e.target.value === '') {
           onChange(undefined);
@@ -170,6 +170,21 @@ export const FilterValueControl = (props: IControlProps) => {
   if (field.type === 'input') {
     return <InputControl {...props} />;
   }
+  if (field.type === 'date' || field.type === 'month') {
+    const format = field.type === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD';
+    const date = typeof value === 'string' && value ? dayjs(value) : null;
+    return (
+      <DatePickerPlus.Single
+        aria-label={field.label}
+        picker={field.type}
+        variant="borderless"
+        style={{ width }}
+        {...(field.fieldProps as object)}
+        value={date?.isValid() ? date : null}
+        onChange={next => onChange(next?.format(format))}
+      />
+    );
+  }
   if (field.type === 'dateRange') {
     const range = value as { startDay?: string; endDay?: string } | undefined;
     const pair =
@@ -183,7 +198,7 @@ export const FilterValueControl = (props: IControlProps) => {
         style={{ width }}
         {...(field.fieldProps as object)}
         value={pair}
-        onChange={(dates) => {
+        onChange={dates => {
           onChange(
             dates && dates[0] && dates[1]
               ? dateUtils.getStartEndTimeStr([dates[0], dates[1]], 'auto')
@@ -208,17 +223,17 @@ type IChipsProps = {
 export const AhFilterChips = ({ fields, conditions, values, onChange }: IChipsProps) => (
   <>
     {conditions
-      .map((name) => fields.find((field) => field.name === name))
+      .map(name => fields.find(field => field.name === name))
       .filter((field): field is IAhFilterField => !!field)
-      .map((field) => {
-        const isMenu = field.type !== 'input' && field.type !== 'dateRange';
+      .map(field => {
+        const isMenu = !field.type || field.type === 'select' || field.type === 'multiSelect';
         return isMenu ? (
           <FilterValueControl
             chip
             key={field.name}
             field={field}
             value={values[field.name]}
-            onChange={(next) => onChange({ [field.name]: next })}
+            onChange={next => onChange({ [field.name]: next })}
           />
         ) : (
           <span className="ah-filter-chip" key={field.name}>
@@ -227,7 +242,7 @@ export const AhFilterChips = ({ fields, conditions, values, onChange }: IChipsPr
               field={field}
               width={field.type === 'dateRange' ? 240 : 150}
               value={values[field.name]}
-              onChange={(next) => onChange({ [field.name]: next })}
+              onChange={next => onChange({ [field.name]: next })}
             />
           </span>
         );
@@ -278,10 +293,14 @@ const AhFilterConditionPopover = ({
     <div className="ah-cond-pop" style={{ width: 520 }}>
       <div className="ah-cond-pop-head">
         <span className="ah-cond-pop-title">筛选</span>
-        <CloseOutlined className="ah-cond-pop-close" aria-label="关闭" onClick={() => setOpen(false)} />
+        <CloseOutlined
+          className="ah-cond-pop-close"
+          aria-label="关闭"
+          onClick={() => setOpen(false)}
+        />
       </div>
       {conditions.map((name, index) => {
-        const field = fields.find((item) => item.name === name);
+        const field = fields.find(item => item.name === name);
         return (
           <div className="ah-cond-row" key={name || `blank-${index}`}>
             <Select
@@ -290,9 +309,9 @@ const AhFilterConditionPopover = ({
               placeholder="选择字段"
               value={name || undefined}
               options={fields
-                .filter((item) => item.name === name || !conditions.includes(item.name))
-                .map((item) => ({ label: item.label, value: item.name }))}
-              onChange={(next) => changeField(index, next)}
+                .filter(item => item.name === name || !conditions.includes(item.name))
+                .map(item => ({ label: item.label, value: item.name }))}
+              onChange={next => changeField(index, next)}
             />
             <div className="ah-cond-row-value">
               {field ? (
@@ -300,7 +319,7 @@ const AhFilterConditionPopover = ({
                   field={field}
                   width="100%"
                   value={values[field.name]}
-                  onChange={(next) => onChange({ [field.name]: next })}
+                  onChange={next => onChange({ [field.name]: next })}
                 />
               ) : (
                 <Input disabled />

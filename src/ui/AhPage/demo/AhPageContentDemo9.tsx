@@ -15,6 +15,8 @@ type DemoFilter = IBaseFilter & {
   store?: string;
   category?: string[];
   payType?: string[];
+  saleDate?: string;
+  accountingMonth?: string;
   saleTimeObj?: { startDay?: string; endDay?: string };
   sort?: Record<string, boolean>;
 };
@@ -51,7 +53,9 @@ const filterFields: IAhFilterField[] = [
       { label: '银行卡', value: '银行卡', color: '#722ed1' }
     ]
   },
-  { name: 'saleTimeObj', label: '销售时间', type: 'dateRange' }
+  { name: 'saleTimeObj', label: '销售时间', type: 'dateRange' },
+  { name: 'saleDate', label: '销售日期', type: 'date' },
+  { name: 'accountingMonth', label: '会计月份', type: 'month' }
 ];
 
 const sortFields: IAhSortField[] = [
@@ -67,7 +71,9 @@ const request = async (params: DemoFilter): Promise<ITablePage<SaleRow>> => {
       (!params.keyword || row.productName.includes(params.keyword)) &&
       (!params.store || row.store === params.store) &&
       (!params.category?.length || params.category.includes(row.category)) &&
-      (!params.payType?.length || params.payType.includes(row.payType))
+      (!params.payType?.length || params.payType.includes(row.payType)) &&
+      (!params.saleDate || row.saleTime.slice(0, 10) === params.saleDate) &&
+      (!params.accountingMonth || row.saleTime.slice(0, 7) === params.accountingMonth)
   );
   const byTime = filterByDayRange(filtered, params.saleTimeObj, (row) => row.saleTime);
   const sorted = applySort(byTime, params.sort, (row, key) => (row as Record<string, unknown>)[key]);
