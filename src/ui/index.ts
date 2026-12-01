@@ -10,7 +10,7 @@ export { default as ChartCard } from './Charts/ChartCard';
 export { default as Field } from './Charts/Field';
 export { default as NumberInfo } from './Charts/NumberInfo';
 export { default as Trend } from './Charts/Trend';
-export { default as DatePickerPlus } from './DatePickerPlus';
+export { default as DatePickerPlus, dateRangePresets, type DDateType, type IDatePickerPlusProps } from './DatePickerPlus';
 export { default as Calendar } from './DayjsPicker/Calendar';
 export { default as DatePicker } from './DayjsPicker/DatePicker';
 export { default as TimePicker } from './DayjsPicker/TimePicker';

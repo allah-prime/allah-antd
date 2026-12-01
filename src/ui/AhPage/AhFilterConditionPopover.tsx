@@ -6,8 +6,9 @@ import {
   PlusOutlined,
   SearchOutlined
 } from '@ant-design/icons';
-import { Button, DatePicker, Input, Popover, Select } from 'antd';
+import { Button, Input, Popover, Select } from 'antd';
 import dayjs from 'dayjs';
+import DatePickerPlus from '../DatePickerPlus';
 import { useState } from 'react';
 import { dateUtils } from '@allahjs/utils';
 import type { IAhFilterField } from '../ahAntdTypes';
@@ -176,7 +177,8 @@ export const FilterValueControl = (props: IControlProps) => {
         ? ([dayjs(range.startDay), dayjs(range.endDay)] as [dayjs.Dayjs, dayjs.Dayjs])
         : null;
     return (
-      <DatePicker.RangePicker
+      <DatePickerPlus
+        layout="panel"
         variant="borderless"
         style={{ width }}
         {...(field.fieldProps as object)}

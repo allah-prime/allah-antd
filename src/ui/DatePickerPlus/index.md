@@ -8,94 +8,27 @@ group:
 
 # DatePickerPlus 日期选择
 
-## 何时使用
-`DatePickerPlus` 组件是一个增强的日期选择器，适用于需要快速选择日期范围的场景。它允许用户选择特定的日期范围或预设的时间段，如“今天”、“本周”、“本月”和“本年”。此组件适用于报表分析、数据筛选等功能，提供了良好的用户体验和交互性。
+用于报表、列表等需要按日期或日期时间筛选的场景。打开日期面板后，可以选择预设范围，也可以从日历中选起止日期。
 
-## 代码演示
+## 面板预设
 
-### 示例 1：基本用法
-在这个示例中，我们将展示如何使用 `DatePickerPlus` 组件来选择日期范围，并在选择日期后打印出所选的日期。
+<code src="./demo/Presets.tsx"></code>
 
-```jsx
-import React from 'react';
-import DatePickerPlus from './';
+默认提供今日、昨日、最近 7 天、最近 30 天、本周、本月、上月、本年。预设在使用时按本地时区计算。最近 N 天包含当天，本周为周一至周日，本月和本年覆盖完整自然周期。开启 showTime 后，默认预设的起止时间分别为 00:00:00 和 23:59:59。
 
-const BasicUsage = () => {
-  const handlePickerChange = (dates) => {
-    console.log('选择的日期范围:', dates);
-  };
+## API
 
-  return (
-    <div>
-      <h2>基本用法</h2>
-      <DatePickerPlus pickerChange={handlePickerChange} />
-    </div>
-  );
-};
+| 属性 | 说明 | 默认值 |
+| --- | --- | --- |
+| layout | panel 只显示范围选择器。radio 或 selectItem 同时显示面板外的快捷按钮或下拉框 | radio |
+| presets | Ant Design RangePicker 预设，支持固定范围和返回范围的函数。传空数组时隐藏面板预设 | 默认日期预设 |
+| value | 受控日期范围，传 null 清空 | — |
+| defaultValue | 非受控初始范围，传 null 从空白开始 | panel 为空，其他布局为今日 |
+| onChange | 范围变更回调，清空时收到 null | — |
+| pickerChange | 旧版回调，收到 [Dayjs, Dayjs]。仅使用这个回调时默认隐藏清空按钮，旧版下拉框的「全部」仍返回本年范围 | — |
+| type | 旧版初始快捷范围，可用 today、week、month、year。value 或 defaultValue 优先 | — |
+| openDatePicker | 是否显示范围选择器 | true |
 
-export default BasicUsage;
-```
+其他常用 RangePicker 属性可直接传入，例如 showTime、format、placeholder、disabledDate 和 allowClear。需要限制预设的可选日期时，使用 panel 布局可沿用原生面板的校验。
 
-### 示例 2：选择类型切换
-这个示例展示了如何使用 `DatePickerPlus` 组件的不同选择类型（单选或下拉选择）。
-
-```jsx
-import React from 'react';
-import DatePickerPlus from './';
-
-const TypeSwitching = () => {
-  const handlePickerChange = (dates) => {
-    console.log('选择的日期范围:', dates);
-  };
-
-  return (
-    <div>
-      <h2>选择类型切换</h2>
-      <DatePickerPlus 
-        pickerChange={handlePickerChange} 
-        layout="selectItem" 
-        type="month" 
-      />
-    </div>
-  );
-};
-
-export default TypeSwitching;
-```
-
-### 示例 3：自定义样式
-在这个示例中，我们将演示如何自定义 `DatePickerPlus` 的样式，并且可以根据选择的日期范围进行不同的处理。
-
-```jsx
-import React from 'react';
-import DatePickerPlus from './';
-
-const CustomStyleExample = () => {
-  const handlePickerChange = (dates) => {
-    alert(`您选择的日期范围是：${dates[0].format('YYYY-MM-DD')} 到 ${dates[1].format('YYYY-MM-DD')}`);
-  };
-
-  return (
-    <div>
-      <h2>自定义样式示例</h2>
-      <DatePickerPlus 
-        pickerChange={handlePickerChange} 
-        style={{ width: 300 }} 
-        layout="radio" 
-      />
-    </div>
-  );
-};
-
-export default CustomStyleExample;
-```
-
-## FAQ
-**Q1: 如何修改组件的默认样式？**  
-A: 可以通过 `style` 属性传入自定义样式，例如：`style={{ width: 300 }}`。
-
-**Q2: 该组件是否支持自定义选择的时间段？**  
-A: 是的，您可以使用 `layout` 属性来选择显示方式（`radio` 或 `selectItem`），并通过 `type` 属性设置默认选择的时间段。
-
-**Q3: 如何获取选中的日期范围？**  
-A: 通过 `pickerChange` 回调函数，您可以获取到选择的日期范围。该函数的参数为 `[Dayjs, Dayjs]` 类型。
+单日期或会计期间使用 `<DatePickerPlus.Single />` 或 `<DatePickerPlus.Single picker="month" />`。日期面板提供今日、昨日，月份面板提供本月、上月。可以用 `presets` 自定义。区间选择器的内置预设通过 `dateRangePresets` 导出，可追加报表自己的统计周期。

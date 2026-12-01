@@ -1,6 +1,5 @@
 import {
   ActionType,
-  ProFormDateRangePicker,
   ProFormInstance,
   ProFormSelect
 } from '@ant-design/pro-components';
@@ -26,6 +25,7 @@ import {
 import AhFilterViewBar, { AhFilterHeaderBar, useFilterViews } from './AhFilterViewBar';
 import AhFilterConditionPopover, { AhFilterChips } from './AhFilterConditionPopover';
 import AhSortConditionPopover from './AhSortConditionPopover';
+import LightDateRangeField from './LightDateRangeField';
 import type { IAhSortField } from '../ahAntdTypes';
 import './filterBar.less';
 
@@ -294,7 +294,9 @@ const AhPageContent = <T, F extends IBaseFilter>({
         const isDayjsPair =
           Array.isArray(value) && value.length === 2 && dayjs.isDayjs(value[0]);
         if (isConfigured || isDayjsPair) {
-          nextValues[key] = value?.length > 0 ? dateUtils.getStartEndTimeStr(value, 'auto') : undefined;
+          nextValues[key] = Array.isArray(value)
+            ? (value[0] && value[1] ? dateUtils.getStartEndTimeStr(value, 'auto') : undefined)
+            : value ?? undefined;
         }
       }
       // 排序映射：选中项翻译为 sort 对象；清空时清除残留
@@ -677,7 +679,7 @@ const AhPageContent = <T, F extends IBaseFilter>({
       }}
     >
       {list.map((item) => (
-        <ProFormDateRangePicker key={item.field} label={item.label} name={item.field} />
+        <LightDateRangeField key={item.field} label={item.label} name={item.field} />
       ))}
       {sortConfig && (
         <ProFormSelect

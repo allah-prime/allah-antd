@@ -1,221 +1,205 @@
-import { Select } from 'antd';
+import { Flex, Radio, Select, type DatePickerProps } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import React from 'react';
 import DatePicker from '../DayjsPicker/DatePicker';
 import './index.less';
 
-const { RangePicker } = DatePicker;
-const { Option } = Select;
-
-function fixedZero(val: any) {
-  return val * 1 < 10 ? `0${val}` : val;
-}
-
+type RangePickerProps = React.ComponentPropsWithoutRef<typeof DatePicker.RangePicker>;
+type RangeChangeValue = Parameters<NonNullable<RangePickerProps['onChange']>>[0];
 type DType = 'today' | 'week' | 'month' | 'year' | '';
 
-// 日期选择后的值
 export type DDateType = [Dayjs, Dayjs];
 
-export interface IDatePickerPlusProps {
-  pickerChange: (e: DDateType) => void;
-  style?: React.CSSProperties;
-  layout?: 'radio' | 'selectItem';
+export interface IDatePickerPlusProps extends Omit<RangePickerProps, 'onChange' | 'type'> {
+  /** 兼容旧版，仅在起止日期都存在时调用。 */
+  pickerChange?: (dates: DDateType) => void;
+  /** 日期范围变化，清空时传入 null。 */
+  onChange?: (dates: RangeChangeValue) => void;
+  layout?: 'radio' | 'selectItem' | 'panel';
   openDatePicker?: boolean;
-  /**
-   * 默认显示的类型 'today' | 'week' | 'month' | 'year'
-   */
+  /** 旧版初始快捷范围，优先使用 value 或 defaultValue。 */
   type?: DType;
 }
 
-interface IState {
-  rangePickerValue: DDateType;
-  selectValue: DType;
+const shortcutOptions = [
+  { label: '今日', value: 'today' },
+  { label: '本周', value: 'week' },
+  { label: '本月', value: 'month' },
+  { label: '本年', value: 'year' }
+] satisfies Array<{ label: string; value: DType }>;
+
+function dayRange(start: Dayjs, end = start): DDateType {
+  return [start.startOf('day'), end.endOf('day').millisecond(0)];
 }
 
-/**
- * @author tangbin
- * @date 2019/2/20-10:58
- * @descriptions: 全新日期选择器完成日期选择
- */
+export function getTimeDistance(type: DType): DDateType {
+  const today = dayjs();
+  switch (type) {
+    case 'today':
+      return dayRange(today);
+    case 'week': {
+      const monday = today.subtract((today.day() + 6) % 7, 'day');
+      return dayRange(monday, monday.add(6, 'day'));
+    }
+    case 'month':
+      return dayRange(today.startOf('month'), today.endOf('month'));
+    default:
+      return dayRange(today.startOf('year'), today.endOf('year'));
+  }
+}
+
+function lastDays(count: number): DDateType {
+  const today = dayjs();
+  return dayRange(today.subtract(count - 1, 'day'), today);
+}
+
+export const dateRangePresets: NonNullable<RangePickerProps['presets']> = [
+  { label: '今日', value: () => getTimeDistance('today') },
+  { label: '昨日', value: () => dayRange(dayjs().subtract(1, 'day')) },
+  { label: '最近 7 天', value: () => lastDays(7) },
+  { label: '最近 30 天', value: () => lastDays(30) },
+  { label: '本周', value: () => getTimeDistance('week') },
+  { label: '本月', value: () => getTimeDistance('month') },
+  {
+    label: '上月',
+    value: () => {
+      const lastMonth = dayjs().subtract(1, 'month');
+      return dayRange(lastMonth.startOf('month'), lastMonth.endOf('month'));
+    }
+  },
+  { label: '本年', value: () => getTimeDistance('year') }
+];
+
+interface IState {
+  range: RangePickerProps['value'];
+}
+
 class DatePickerPlus extends React.Component<IDatePickerPlusProps, IState> {
   state: IState = {
-    rangePickerValue: [dayjs(), dayjs()],
-    selectValue: this.props.type || ''
+    range:
+      this.props.defaultValue !== undefined
+        ? this.props.defaultValue
+        : this.props.type
+          ? getTimeDistance(this.props.type)
+          : this.props.layout === 'panel'
+            ? null
+            : [dayjs(), dayjs()]
   };
 
-  static defaultProps = {
-    pickerChange: () => console.log('无效的方法'),
-    style: { width: 256 },
-    layout: 'radio',
-    openDatePicker: true
-  };
-
-  /**
-   * 判断是否选中
-   * @param type
-   * @returns {*}
-   */
-  isActive = (type: DType) => {
-    const { rangePickerValue } = this.state;
-    const value = getTimeDistance(type);
-    if (!rangePickerValue[0] || !rangePickerValue[1]) {
-      return '';
-    }
-    if (
-      rangePickerValue[0].isSame(value[0], 'day') &&
-      rangePickerValue[1].isSame(value[1], 'day')
-    ) {
-      return 'currentDate';
-    }
-    return '';
-  };
   componentDidMount() {
-    this.props.type && this.selectDate(this.props.type);
+    const { type, value, defaultValue, pickerChange } = this.props;
+    if (type && value === undefined && defaultValue === undefined && pickerChange) {
+      const range = this.state.range;
+      if (range?.[0] && range[1]) {
+        pickerChange([range[0], range[1]]);
+      }
+    }
   }
 
-  // 判断是否选择了我
-  isSelect = () => {
-    // 拿到当前选中的值
-    const { selectValue, rangePickerValue } = this.state;
-    // 判断和选择的时间是否相同
-    const value = getTimeDistance(selectValue);
-    if (!rangePickerValue[0] || !rangePickerValue[1]) {
-      return '';
+  handleChange = (range: RangeChangeValue) => {
+    const { value, pickerChange, onChange } = this.props;
+    if (value === undefined) {
+      this.setState({ range });
     }
-    if (
-      rangePickerValue[0].isSame(value[0], 'day') &&
-      rangePickerValue[1].isSame(value[1], 'day')
-    ) {
-      return selectValue;
+    onChange?.(range);
+    if (range?.[0] && range[1]) {
+      pickerChange?.([range[0], range[1]]);
     }
-    return '';
-  };
-
-  /**
-   * 点击日期的选择
-   * @param type
-   */
-  selectDate = (type: DType) => {
-    this.setState({
-      selectValue: type
-    });
-    this.handleRangePickerChange(getTimeDistance(type));
-  };
-
-  /**
-   * 选择事件
-   * @param rangePickerValue 选择的值
-   */
-  handleRangePickerChange = (rangePickerValue: DDateType) => {
-    if (rangePickerValue === null) return;
-    const { pickerChange } = this.props;
-    this.setState(
-      {
-        rangePickerValue
-      },
-      () => pickerChange(rangePickerValue)
-    );
   };
 
   render() {
-    const { rangePickerValue } = this.state;
-
-    const { style, layout, openDatePicker } = this.props;
-
-    const radio = (
-      <div className="salesExtra">
-        <a className={this.isActive('today')} onClick={() => this.selectDate('today')}>
-          今日
-        </a>
-        <a className={this.isActive('week')} onClick={() => this.selectDate('week')}>
-          本周
-        </a>
-        <a className={this.isActive('month')} onClick={() => this.selectDate('month')}>
-          本月
-        </a>
-        <a className={this.isActive('year')} onClick={() => this.selectDate('year')}>
-          本年
-        </a>
-      </div>
+    const {
+      layout = 'radio',
+      openDatePicker = true,
+      pickerChange,
+      type,
+      value,
+      defaultValue,
+      onChange,
+      presets,
+      style,
+      ...rangePickerProps
+    } = this.props;
+    const range = value === undefined ? this.state.range : value;
+    const legacyChangeOnly = !!pickerChange && !onChange;
+    const picker = openDatePicker && (
+      <DatePicker.RangePicker
+        {...rangePickerProps}
+        value={range}
+        onChange={this.handleChange}
+        allowClear={rangePickerProps.allowClear ?? !legacyChangeOnly}
+        presets={
+          presets ??
+          (rangePickerProps.picker === undefined || rangePickerProps.picker === 'date'
+            ? dateRangePresets
+            : undefined)
+        }
+        style={style ?? (layout === 'panel' ? undefined : { width: 256 })}
+      />
     );
 
-    const selectVal: DType = this.isSelect();
-
-    const selectItem = (
-      <Select
-        placeholder="日期选择"
-        value={selectVal}
-        onChange={this.selectDate}
-        className="ah_salesExtra"
-        style={{ width: 120 }}
-      >
-        <Option value="">全部</Option>
-        <Option value="today">今日</Option>
-        <Option value="week">本周</Option>
-        <Option value="month">本月</Option>
-        <Option value="year">本年</Option>
-      </Select>
-    );
-
-    return (
-      <div className="salesExtraWrap">
-        {layout === 'radio' ? radio : selectItem}
-        {openDatePicker && (
-          <RangePicker
-            value={rangePickerValue as any}
-            onChange={(values: any) => this.handleRangePickerChange(values as DDateType)}
-            style={style}
-          />
-        )}
-      </div>
-    );
-  }
-}
-
-export default DatePickerPlus;
-
-export function getTimeDistance(type: DType): [Dayjs, Dayjs] {
-  const now = new Date();
-  const oneDay = 1000 * 60 * 60 * 24;
-
-  if (type === 'today') {
-    now.setHours(0);
-    now.setMinutes(0);
-    now.setSeconds(0);
-    return [dayjs(now), dayjs(now.getTime() + (oneDay - 1000))];
-  }
-
-  if (type === 'week') {
-    let day = now.getDay();
-    now.setHours(0);
-    now.setMinutes(0);
-    now.setSeconds(0);
-
-    if (day === 0) {
-      day = 6;
-    } else {
-      day -= 1;
+    if (layout === 'panel') {
+      return picker;
     }
 
-    const beginTime = now.getTime() - day * oneDay;
+    const activeShortcut = shortcutOptions.find(({ value: shortcut }) => {
+      const [start, end] = getTimeDistance(shortcut);
+      return range?.[0]?.isSame(start, 'day') && range[1]?.isSame(end, 'day');
+    })?.value;
+    const disabled = Array.isArray(rangePickerProps.disabled)
+      ? rangePickerProps.disabled.some(Boolean)
+      : rangePickerProps.disabled;
+    const chooseShortcut = (shortcut: DType) => {
+      const next = shortcut || legacyChangeOnly ? getTimeDistance(shortcut) : null;
+      this.handleChange(next);
+    };
 
-    return [dayjs(beginTime), dayjs(beginTime + (7 * oneDay - 1000))];
+    return (
+      <Flex align="center" gap={8} wrap className="salesExtraWrap">
+        {layout === 'radio' ? (
+          <Radio.Group
+            aria-label="快捷日期"
+            optionType="button"
+            options={shortcutOptions}
+            size={rangePickerProps.size}
+            disabled={disabled}
+            value={activeShortcut ?? ''}
+            onChange={event => chooseShortcut(event.target.value)}
+          />
+        ) : (
+          <Select<DType | null>
+            className="ah_salesExtra"
+            aria-label="快捷日期"
+            size={rangePickerProps.size}
+            disabled={disabled}
+            style={{ width: 120 }}
+            placeholder="快捷日期"
+            value={range ? (activeShortcut ?? null) : ''}
+            options={[{ label: '全部', value: '' }, ...shortcutOptions]}
+            onChange={shortcut => chooseShortcut(shortcut ?? '')}
+          />
+        )}
+        {picker}
+      </Flex>
+    );
   }
-
-  if (type === 'month') {
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const nextDate = dayjs(now).add(1, 'month');
-    const nextYear = nextDate.year();
-    const nextMonth = nextDate.month();
-
-    return [
-      dayjs(`${year}-${fixedZero(month + 1)}-01 00:00:00`),
-      dayjs(dayjs(`${nextYear}-${fixedZero(nextMonth + 1)}-01 00:00:00`).valueOf() - 1000)
-    ];
-  }
-
-  const year = now.getFullYear();
-  return [dayjs(`${year}-01-01 00:00:00`), dayjs(`${year}-12-31 23:59:59`)];
 }
+
+const singleDatePresets: DatePickerProps<Dayjs, false>['presets'] = [
+  { label: '今日', value: () => dayjs() },
+  { label: '昨日', value: () => dayjs().subtract(1, 'day') }
+];
+
+const singleMonthPresets: DatePickerProps<Dayjs, false>['presets'] = [
+  { label: '本月', value: () => dayjs().startOf('month') },
+  { label: '上月', value: () => dayjs().subtract(1, 'month').startOf('month') }
+];
+
+function SingleDatePicker({ picker = 'date', presets, ...props }: DatePickerProps<Dayjs, false>) {
+  const defaults =
+    picker === 'date' ? singleDatePresets : picker === 'month' ? singleMonthPresets : undefined;
+  return <DatePicker {...props} picker={picker} presets={presets ?? defaults} />;
+}
+
+export default Object.assign(DatePickerPlus, { Single: SingleDatePicker });

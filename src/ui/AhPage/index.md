@@ -56,6 +56,8 @@ AhPageContent 是用于展示表格数据的页面容器组件，支持分页、
 | style | 容器样式 | `CSSProperties` | - |
 | debounceTime | 防抖时间 | `number` | `400/500` |
 
+日期范围条件和传统轻量筛选的时间字段都使用 DatePickerPlus 面板。声明式条件可以通过 `fieldProps.presets` 覆盖默认预设。
+
 ## Ref 方法
 
 通过 `pageRef.current` 可以调用以下方法：
