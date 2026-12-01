@@ -46,6 +46,7 @@
     "axios": "1.4.0",
     "classnames": "2.5.1",
     "dayjs": "^1.11.19",
+    "echarts": "6.1.0",
     "lodash": "4.18.1",
     "monaco-editor": "0.56.0",
     "rc-menu": "9.16.1",
