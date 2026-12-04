@@ -10,3 +10,6 @@ docs-dist
 # playwright
 playwright-report
 test-results
+# SyncPilot managed AI resources
+.agents/
+.cursor/rules/syncpilot-*
