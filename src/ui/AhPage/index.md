@@ -37,7 +37,7 @@ AhPageContent 是用于展示表格数据的页面容器组件，支持分页、
 | searchMode | 查询触发模式：`instant` 即时触发（默认）；`submit` 条件只暂存，点「查询」统一提交 | `'instant' \| 'submit'` | `'instant'` |
 | syncUrl | 筛选条件同步到 URL query（replaceState，不产生历史栈）；刷新/分享/前进后退可还原 | `boolean \| { keys?: string[] }` | `false` |
 | onError | 请求失败回调；默认 `message.error` 提示并保留旧数据 | `(e: unknown) => void` | - |
-| filterFields | 声明式筛选字段（配置即表单）。`type`: `select`/`multiSelect`/`input`/`date`/`month`/`dateRange`；`defaultVisible` 为外露 chip。传入后左栏由配置渲染，未传时沿用 `searchForm` | `IAhFilterField[]` | - |
+| filterFields | 声明式筛选字段（配置即表单）。`type`: `select`/`multiSelect`/`number`/`input`/`date`/`month`/`dateRange`；`defaultVisible` 为外露 chip。传入后左栏由配置渲染，未传时沿用 `searchForm` | `IAhFilterField[]` | - |
 | filterViews | 筛选视图管理。默认 localStorage（`storageKey` 隔离）；传 `views` 受控，配合 `onSave/onDelete/onSelect` 接后端；`false` 关闭视图栏 | `IAhFilterViewsConfig \| false` | 传 `filterFields` 时自动开启，否则需显式传入 |
 | title | 功能名称（div 新布局）。显示在视图栏最左侧、视图名称的左边，右侧以分隔线隔开；无视图时单独显示 | `ReactNode` | - |
 | description | 功能解释（div 新布局）。显示在视图栏右侧，位于 `headerRightRender` 之前 | `ReactNode` | - |
@@ -129,6 +129,20 @@ div 布局默认是「视图栏 + 左右两栏」：
 - 左栏：「筛选 N个条件」弹层（字段 + 值 + 删除 + 添加条件）与外露 chip，由 `filterFields` 配置循环生成
 - 右栏：关键词搜索与「排序 · N个条件」弹层（多条排序，顺序即优先级）
 - 左右各占一半，超出各自换行；视图默认存 localStorage，传 `filterViews.views` 则受控
+
+#### 表头筛选
+
+在 `filterFields` 中用 `headerColumn` 绑定列的 `key`（也可匹配未设置 key 的字符串 dataIndex）。表头、上方标签与条件弹层共用字段配置、下拉组件和筛选值。选项搜索复用 SelectSearch。已有原生列筛选的列优先使用原生入口。
+
+| 字段类型 | 交互与请求值 |
+| --- | --- |
+| `select` | 点选后收起，再选当前项清除。发送选项原值。 |
+| `multiSelect` | 点选切换，支持连续选择和批量选择匹配项。发送值数组。 |
+| `date`、`month`、`dateRange` | 使用已有日期组件，分别发送日期字符串、月份字符串和起止日期对象。 |
+| `number` | 输入精确数值后回车或点确定。以十进制字符串发送，支持零。 |
+| `input` | 输入关键词后回车或点确定。发送字符串，由请求实现匹配方式。 |
+
+即时模式按最新条件查询并回到第一页，提交模式点击「查询」后生效。表头启用的隐藏字段会出现在上方，清空后自动收回。
 
 <code src="./demo/AhPageContentDemo9.tsx"></code>
 

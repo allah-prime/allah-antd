@@ -15,11 +15,11 @@ const SelectSearch: React.FC<ISelectSearchProps> = ({
   itemRender,
   onChange,
   selectProps,
+  renderPanel,
   placeholder,
   value,
   mode
 }) => {
-  const [localOptions, setLocalOptions] = React.useState<IOptions7<string>[]>(options);
   const [fetchedOptions, setFetchedOptions] = React.useState<IOptions7<string>[]>([]);
   // 缓存已选/反查到的选项，避免异步模式下重新拉取列表后丢失已选值的 label
   const [selectedCache, setSelectedCache] = React.useState<IOptions7<string>[]>([]);
@@ -38,10 +38,6 @@ const SelectSearch: React.FC<ISelectSearchProps> = ({
   const fetchingValuesRef = React.useRef<Set<string>>(new Set());
 
   const isAsync = !!fetchOptions;
-
-  useEffect(() => {
-    setLocalOptions(options);
-  }, [options]);
 
   /**
    * 发起一次请求。mode 决定加载态的表现：
@@ -103,11 +99,17 @@ const SelectSearch: React.FC<ISelectSearchProps> = ({
 
   const renderOptions = React.useMemo(() => {
     if (!isAsync) {
-      return localOptions;
+      const query = keyword.trim().toLowerCase();
+      if (!query) return options;
+      return options.filter(item => {
+        const label = typeof item.label === 'string' || typeof item.label === 'number' ? String(item.label) : '';
+        return label.toLowerCase().includes(query) ||
+          (item.text ?? item.value).toLowerCase().includes(query);
+      });
     }
     const map = new Map(fetchedOptions.map(item => [item.value, item]));
     // 静态 options 与已选/反查缓存作为兜底合并，保证默认值与已选值的 label 可解析
-    localOptions.forEach(item => {
+    options.forEach(item => {
       if (!map.has(item.value)) {
         map.set(item.value, item);
       }
@@ -118,7 +120,7 @@ const SelectSearch: React.FC<ISelectSearchProps> = ({
       }
     });
     return [...map.values()];
-  }, [isAsync, localOptions, fetchedOptions, selectedCache]);
+  }, [isAsync, options, keyword, fetchedOptions, selectedCache]);
 
   // 默认值回显：异步模式下 value 在当前列表里解析不了时，通过 fetchByValue 反查 label
   useEffect(() => {
@@ -177,7 +179,25 @@ const SelectSearch: React.FC<ISelectSearchProps> = ({
     }
   };
 
-  const showSearchBar = isAsync || mode !== 'multiple';
+  const showSearchBar = !!renderPanel || isAsync || mode !== 'multiple';
+  const searchInput = (
+    <Input
+      prefix={<SearchOutlined />}
+      variant="borderless"
+      placeholder="搜索"
+      aria-label="搜索选项"
+      allowClear={!!renderPanel}
+      suffix={isAsync && fetching ? <Spin size="small" /> : undefined}
+      value={keyword}
+      onChange={event => {
+        const searchValue = event.target.value;
+        setKeyword(searchValue);
+        if (isAsync) debounceFetcher(searchValue);
+      }}
+    />
+  );
+
+  if (renderPanel) return renderPanel({ options: renderOptions, searchInput, keyword });
 
   return (
     <Select
@@ -193,27 +213,7 @@ const SelectSearch: React.FC<ISelectSearchProps> = ({
         <>
           {showSearchBar && (
             <>
-              <Input
-                prefix={<SearchOutlined />}
-                variant="borderless"
-                placeholder="搜索"
-                suffix={isAsync && fetching ? <Spin size="small" /> : undefined}
-                value={isAsync ? keyword : undefined}
-                onChange={e => {
-                  const searchValue = e.target.value;
-                  if (isAsync) {
-                    setKeyword(searchValue);
-                    debounceFetcher(searchValue);
-                    return;
-                  }
-                  const newOptions = options.filter(
-                    item =>
-                      (item.label as string).includes(searchValue) ||
-                      item.value.includes(searchValue)
-                  );
-                  setLocalOptions(newOptions);
-                }}
-              />
+              {searchInput}
               <Divider style={{ margin: '2px 0' }} />
             </>
           )}
