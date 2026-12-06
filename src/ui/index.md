@@ -47,6 +47,9 @@ order: 1
 - [ListGroup 列表](/ui/list-group) - `ItemListCard`、`ListCarousel`、`ListSearch`、`ListSearch2`
 - [TagGroup 标签](/ui/tag-group) - `TagSelect2`、`TagSwitch`、`TagList`、`TagOptions`
 - [Charts 图表](/ui/charts) - `ChartCard`、`Field`、`NumberInfo`、`Trend`
+- [AhEChart 图表容器](/ui/ah-echart) - ECharts 折线、柱状等，option 由调用方传入
+- [AhDiffView 差异视图](/ui/ah-diff-view) - 按行对比两段文本
+- [AhLogPanel 日志面板](/ui/ah-log-panel) - 等宽日志，可跟随滚动到底部
 - [FileBox 文件盒](/ui/file-box) - 文件展示与下载
 
 ### 数据录入
@@ -72,6 +75,9 @@ order: 1
 - [PageLoading 页面加载](/ui/page-loading) - 页面加载占位
 - [ItemBar 项目栏](/ui/item-bar) - 列表项的标题和操作栏
 - [SettingDrawer 设置抽屉](/ui/setting-drawer) - 切换环境配置的抽屉
+- [AhAppShell 应用壳](/ui/ah-app-shell) - 图标栏、二级侧栏、顶栏和内容区
+- [AhNavTree 侧栏树](/ui/ah-nav-tree) - 搜索、分组、选中和右键菜单
+- [AhResizableDrawer 可拖宽抽屉](/ui/ah-resizable-drawer) - 可拖动宽度的抽屉
 
 ### 工具
 

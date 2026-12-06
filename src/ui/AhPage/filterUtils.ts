@@ -1,4 +1,11 @@
 import React from 'react';
+import type { IAhFilterField } from '../ahAntdTypes';
+
+export function getFilterOptions(
+  field: IAhFilterField
+): Array<{ label: React.ReactNode; value: string | number; color?: string }> {
+  return field.options ?? Object.entries(field.valueEnum ?? {}).map(([value, label]) => ({ value, label }));
+}
 
 /**
  * key 排序后的稳定 JSON 序列化。

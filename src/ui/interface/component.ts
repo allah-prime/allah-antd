@@ -88,6 +88,12 @@ export interface ISelectSearchProps {
   /**
    * 下拉选项的props
    */
+  /** 在已有弹层中使用列表和搜索框，保留宿主自己的触发方式。 */
+  renderPanel?: (panel: {
+    options: IOptions7<string>[];
+    searchInput: React.ReactNode;
+    keyword: string;
+  }) => React.ReactNode;
   selectProps?: SelectProps;
   /**
    * 提示信息

@@ -1,6 +1,5 @@
 import {
   ActionType,
-  ProFormDateRangePicker,
   ProFormInstance,
   ProFormSelect
 } from '@ant-design/pro-components';
@@ -25,8 +24,10 @@ import {
 } from './filterUtils';
 import AhFilterViewBar, { AhFilterHeaderBar, useFilterViews } from './AhFilterViewBar';
 import AhFilterConditionPopover, { AhFilterChips } from './AhFilterConditionPopover';
+import { withColumnFilters } from './AhColumnFilter';
 import AhSortConditionPopover from './AhSortConditionPopover';
-import type { IAhSortField } from '../ahAntdTypes';
+import LightDateRangeField from './LightDateRangeField';
+import type { IAhFilterField, IAhSortField } from '../ahAntdTypes';
 import './filterBar.less';
 
 /** 内置排序字段（sortSearch === true 时使用） */
@@ -50,6 +51,9 @@ const DEFAULT_SORT_OPTIONS: ISortOption[] = [
 const PAGINATION_KEYS = ['pageNum', 'pageSize', 'current'];
 /** 非表单键：铺表单初始值时剔除，避免 LightFilter 误判"有筛选" */
 const NON_FORM_KEYS = [...PAGINATION_KEYS, 'keyword', 'sort'];
+
+const getDefaultConditionRows = (fields?: IAhFilterField[]) =>
+  (fields ?? []).filter(field => field.defaultVisible).map(field => field.name);
 
 /** 去掉空值与分页键，用于视图快照与变更对比 */
 const stripPagination = (source: Record<string, unknown>) => {
@@ -139,17 +143,8 @@ const AhPageContent = <T, F extends IBaseFilter>({
     ...urlInitialParamsRef.current,
     ...propsParams
   } as F));
-  /**
-   * 声明式筛选的条件行（有序字段名，'' 为尚未选字段的新增行）。
-   * 初始 = defaultVisible 字段 ∪ 已有值的字段；重置/切换视图时按快照重算
-   */
-  const computeConditions = (values: Record<string, unknown>) =>
-    (filterFields ?? [])
-      .filter((item) => item.defaultVisible || !isEmptyFilterValue(values[item.name]))
-      .map((item) => item.name);
-  const [conditions, setConditions] = useState<string[]>(() =>
-    computeConditions(params as Record<string, unknown>)
-  );
+  /** 默认或手动添加的条件行，空字符串表示刚添加但尚未选字段。 */
+  const [conditionRows, setConditionRows] = useState(() => getDefaultConditionRows(filterFields));
   // params 的同步镜像：所有写入路径统一维护，updateParams 无需函数式更新即可读到最新值
   const paramsRef = useRef<F>(params);
   const [keyword, setKeyword] = useState<string>(
@@ -294,7 +289,9 @@ const AhPageContent = <T, F extends IBaseFilter>({
         const isDayjsPair =
           Array.isArray(value) && value.length === 2 && dayjs.isDayjs(value[0]);
         if (isConfigured || isDayjsPair) {
-          nextValues[key] = value?.length > 0 ? dateUtils.getStartEndTimeStr(value, 'auto') : undefined;
+          nextValues[key] = Array.isArray(value)
+            ? (value[0] && value[1] ? dateUtils.getStartEndTimeStr(value, 'auto') : undefined)
+            : value ?? undefined;
         }
       }
       // 排序映射：选中项翻译为 sort 对象；清空时清除残留
@@ -383,14 +380,14 @@ const AhPageContent = <T, F extends IBaseFilter>({
       pageNum: 1
     } as F;
     const unchanged = stableStringify(next) === stableStringify(paramsRef.current);
-    setConditions(computeConditions(next as Record<string, unknown>));
+    setConditionRows(getDefaultConditionRows(filterFields));
     paramsRef.current = next;
     setParams(next);
     propsSetParams?.(next);
     if (unchanged && hadErrorRef.current) {
       setTimeout(() => actionRef.current?.reload(), 0);
     }
-  }, [propsSetParams, cancelKeywordDebounce]);
+  }, [propsSetParams, cancelKeywordDebounce, filterFields]);
 
   /** 当前对比基线：所选视图快照，未选视图时为挂载快照 */
   const baselineSnapshot = (viewsApi.enabled ? viewsApi.activeView?.params : undefined) ??
@@ -432,15 +429,46 @@ const AhPageContent = <T, F extends IBaseFilter>({
   };
 
   /** 新布局：筛选/排序条件变更（instant 直接生效，submit 暂存） */
-  const handleConditionChange = (patch: Record<string, unknown>) => {
+  const handleConditionChange = useCallback((patch: Record<string, unknown>) => {
     if (searchMode === 'submit') {
-      setPending((prev) => ({ ...prev, ...patch }));
+      const applied = paramsRef.current as Record<string, unknown>;
+      setPending(previous => {
+        const next = { ...previous };
+        for (const [name, value] of Object.entries(patch)) {
+          const unchanged = isEmptyFilterValue(value) && isEmptyFilterValue(applied[name]);
+          if (unchanged || JSON.stringify(value) === JSON.stringify(applied[name])) {
+            delete next[name];
+          } else {
+            next[name] = value;
+          }
+        }
+        return next;
+      });
     } else {
       updateParams(patch as F, false);
     }
-  };
+  }, [searchMode, updateParams]);
   /** 弹层/chip 展示值：已生效参数叠加 submit 暂存 */
-  const conditionValues = { ...(params as Record<string, unknown>), ...pending };
+  const conditionValues = useMemo(
+    () => ({ ...(params as Record<string, unknown>), ...pending }),
+    [params, pending]
+  );
+  // 表头、受控参数和视图恢复带入的条件随值展示，清空后自动收回。
+  const conditions = [
+    ...conditionRows,
+    ...(filterFields ?? [])
+      .map(field => field.name)
+      .filter(name => !conditionRows.includes(name) && !isEmptyFilterValue(conditionValues[name]))
+  ];
+  const handleConditionRowsChange = (next: string[]) => {
+    // 只保留显式添加的行。编辑其他条件时，自动出现的行仍跟随它各自的值。
+    setConditionRows(next.filter(name => conditionRows.includes(name) || !conditions.includes(name)));
+  };
+  const tableColumns = tableProps?.columns ?? columns;
+  const filteredColumns = useMemo(
+    () => withColumnFilters(tableColumns, filterFields, conditionValues, handleConditionChange),
+    [tableColumns, filterFields, conditionValues, handleConditionChange]
+  );
 
   // 受控 propsParams 响应：key 排序的稳定比较；与当前一致时跳过，避免"内部更新 → 父回灌"的回声循环
   const propsParamsKey = stableStringify(propsParams);
@@ -457,18 +485,6 @@ const AhPageContent = <T, F extends IBaseFilter>({
   // URL 同步：写入用 replaceState（不产生历史栈）
   const paramsKey = stableStringify(params);
 
-  // 外部写入（受控 params、popstate、ref）带来了新条件字段时，补进条件行，保证 chip 不丢
-  useEffect(() => {
-    if (!filterFields?.length) {
-      return;
-    }
-    const missing = computeConditions(params as Record<string, unknown>).filter(
-      (name) => !conditions.includes(name)
-    );
-    if (missing.length) {
-      setConditions((prev) => [...prev, ...missing]);
-    }
-  }, [paramsKey]);
   useEffect(() => {
     if (!syncUrl) {
       return;
@@ -677,7 +693,7 @@ const AhPageContent = <T, F extends IBaseFilter>({
       }}
     >
       {list.map((item) => (
-        <ProFormDateRangePicker key={item.field} label={item.label} name={item.field} />
+        <LightDateRangeField key={item.field} label={item.label} name={item.field} />
       ))}
       {sortConfig && (
         <ProFormSelect
@@ -766,7 +782,7 @@ const AhPageContent = <T, F extends IBaseFilter>({
                     conditions={conditions}
                     values={conditionValues}
                     onChange={handleConditionChange}
-                    onConditionsChange={setConditions}
+                    onConditionsChange={handleConditionRowsChange}
                   />
                   <AhFilterChips
                     fields={filterFields!}
@@ -873,7 +889,6 @@ const AhPageContent = <T, F extends IBaseFilter>({
           debounceTime={debounceTime}
           options={false}
           params={params}
-          columns={columns}
           actionRef={actionRef}
           cardBordered
           search={false}
@@ -959,6 +974,7 @@ const AhPageContent = <T, F extends IBaseFilter>({
           }}
           alonePage={false}
           {...tableProps}
+          columns={filteredColumns}
         />
         {children}
       </div>

@@ -10,7 +10,7 @@ export { default as ChartCard } from './Charts/ChartCard';
 export { default as Field } from './Charts/Field';
 export { default as NumberInfo } from './Charts/NumberInfo';
 export { default as Trend } from './Charts/Trend';
-export { default as DatePickerPlus } from './DatePickerPlus';
+export { default as DatePickerPlus, dateRangePresets, type DDateType, type IDatePickerPlusProps } from './DatePickerPlus';
 export { default as Calendar } from './DayjsPicker/Calendar';
 export { default as DatePicker } from './DayjsPicker/DatePicker';
 export { default as TimePicker } from './DayjsPicker/TimePicker';
@@ -71,6 +71,12 @@ export {
     ahReqErrorHandler
 } from './utils/AhNetWork';
 export {
+    archiveModalWidth,
+    compactModalFooterStyle,
+    formColumnsFor,
+    type IFormColumnCount
+} from './utils/formModalSize';
+export {
     antdStatusColor,
     buildListLoading, ColorSpan, getHttpCodeColor,
     modelSize, default as AhReactUtils
@@ -108,6 +114,7 @@ export type { IAhSplitEditLayoutProps } from './AhSplitEditLayout';
 export { default as AhImageRender } from './AhImageRender';
 export { default as AhModal } from './AhModal';
 export { default as AhModalForm } from './AhModalForm';
+export type { IAhModalFormMode, IAhModalFormColumnsProps, IAhModalFormColumnsContext, IAhModalFormClassicProps, IAhModalFormProps } from './AhModalForm';
 export { default as AhProTable } from './AhProTable/AhProTable';
 
     export { default as ApiParameterEditor, transformParamsForApi } from './ApiParameterEditor';
@@ -115,8 +122,9 @@ export { default as AhProTable } from './AhProTable/AhProTable';
 
 export { default as ListCarousel } from './ListGroup/ListCarousel/ListCarousel';
 export { default as AhFilePreview } from './AhFilePreview';
-export { default as AhFormDetail } from './AhFormDetail';
+export { default as AhFormDetail, validateForm } from './AhFormDetail';
 export type {
+  IAhFormRef,
   IAhFormDetailColumn,
   IAhFormDetailEditor,
   IAhFormDetailPickerContext,
@@ -124,4 +132,16 @@ export type {
   IAhFormDetailRenderer
 } from './AhFormDetail';
 export { default as AhImagePreview } from './AhImageRender/AhImagePreview';
+export { default as AhAppShell } from './AhAppShell';
+export type { IAhAppShellItem, IAhAppShellProps } from './AhAppShell';
+export { default as AhNavTree } from './AhNavTree';
+export type { IAhNavTreeItem, IAhNavTreeMenuItem, IAhNavTreeProps } from './AhNavTree';
+export { default as AhResizableDrawer } from './AhResizableDrawer';
+export type { IAhResizableDrawerProps } from './AhResizableDrawer';
+export { default as AhEChart } from './AhEChart';
+export type { IAhEChartProps } from './AhEChart';
+export { default as AhDiffView } from './AhDiffView';
+export type { IAhDiffRow, IAhDiffViewProps } from './AhDiffView';
+export { default as AhLogPanel } from './AhLogPanel';
+export type { IAhLogPanelProps } from './AhLogPanel';
 
