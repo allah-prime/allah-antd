@@ -1,5 +1,4 @@
 import React from 'react';
-import type { IOptions6, IOptions7 } from '@allahjs/utils';
 import type { SelectProps } from 'antd/lib/select';
 
 export interface PasswordLoginFun {
@@ -47,21 +46,46 @@ export type IPasswordLoginProps = {
   usernamePlaceholder?: string;
 };
 
-export interface ISelectSearchProps {
+export type SelectSearchValue = string | number;
+
+export interface ISelectSearchOption<
+  V extends SelectSearchValue = string,
+  Data = Record<string, any>
+> {
+  label: React.ReactNode;
+  value: V;
+  key?: React.Key;
+  disabled?: boolean;
+  /** 选中后在输入框内回显的简洁内容（未传 labelRender 时优先展示） */
+  selectedLabel?: React.ReactNode;
+  /** 本地搜索时的额外可匹配文本（如编码、电话、规格、条码等） */
+  searchText?: string;
+  /** 兼容 IOptions7 的附加搜索文本与描述 */
+  text?: string;
+  description?: React.ReactNode;
+  /** 挂载完整业务对象，供 optionRender / labelRender / onChange 使用 */
+  data?: Data;
+  [extra: string]: any;
+}
+
+export interface ISelectSearchProps<
+  V extends SelectSearchValue = string,
+  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>
+> {
   /**
    * 事件变化的回调
-   * @param value 值，单选是string，多选是string[]
+   * @param value 值，单选是 V | undefined，多选是 V[]
    */
-  onChange?: (value: string | string[], option: any | any[]) => void;
+  onChange?: (value: V | V[] | undefined, option?: T | T[]) => void;
   /**
-   * 选项；异步模式下可作为首次加载前的初始选项
+   * 选项；异步模式下可作为首次加载前的兜底选项
    */
-  options: IOptions7<string>[];
+  options?: T[];
   /**
    * 异步获取选项的方法，传入后进入异步模式：面板内搜索框输入时防抖调用，挂载及 refreshDepend 变化时以空关键字自动请求一次
    * @param search 搜索关键字
    */
-  fetchOptions?: (search: string) => Promise<IOptions7<string>[]>;
+  fetchOptions?: (search: string) => Promise<T[]>;
   /**
    * 异步搜索的防抖毫秒数，默认 800
    */
@@ -74,37 +98,81 @@ export interface ISelectSearchProps {
    * 异步模式下根据 value 反查选项（用于默认值回显 label）：当前列表解析不了 value 时自动调用，返回的选项会合并进列表
    * @param value 解析不了的 value 数组
    */
-  fetchByValue?: (value: string | string[]) => Promise<IOptions7<string>[]>;
+  fetchByValue?: (value: V[]) => Promise<T[]>;
   /**
-   * 自定义item渲染
-   * @param item
-   * @param index
+   * 自定义下拉项渲染（基于 antd v6 Select optionRender，保留虚拟滚动与键盘交互）
    */
-  itemRender?: (item: IOptions6<string>, index: number) => React.ReactNode;
+  optionRender?: (option: T, info: { index: number }) => React.ReactNode;
+  /**
+   * 自定义已选项在输入框中的回显渲染（默认优先展示 option.selectedLabel ?? option.label）
+   */
+  labelRender?: (
+    option: T | undefined,
+    raw: { label: React.ReactNode; value: V }
+  ) => React.ReactNode;
+  /**
+   * 自定义本地搜索过滤函数；未传时默认匹配 label / selectedLabel / searchText / text / description / value
+   */
+  filterOption?: (keyword: string, option: T) => boolean;
+  /**
+   * 自定义 item 渲染
+   * @deprecated 请改用 optionRender；保留以向后兼容
+   */
+  itemRender?: (item: T, index: number) => React.ReactNode;
+  /**
+   * 是否显示面板顶部搜索栏：'auto'（默认）时异步模式常显，本地模式选项数超过 searchThreshold 时显示
+   */
+  showSearchBar?: boolean | 'auto';
+  /**
+   * showSearchBar='auto' 时的本地选项数量阈值，默认 6
+   */
+  searchThreshold?: number;
+  /**
+   * 面板顶部搜索框占位文案
+   */
+  searchPlaceholder?: string;
   /**
    * 添加事件，如果传递了这个方法的话，就会显示新增的按钮
    */
   addItem?: () => void;
   /**
-   * 下拉选项的props
+   * 新增按钮文案，默认「创建新的选项」
    */
+  addItemText?: React.ReactNode;
   /** 在已有弹层中使用列表和搜索框，保留宿主自己的触发方式。 */
   renderPanel?: (panel: {
-    options: IOptions7<string>[];
+    options: T[];
     searchInput: React.ReactNode;
     keyword: string;
   }) => React.ReactNode;
+  /**
+   * 透传给底层 antd Select 的扩展属性
+   */
   selectProps?: SelectProps;
   /**
    * 提示信息
    */
   placeholder?: string;
   /**
-   *  默认值，这是受控组件
+   * 受控值
    */
-  value?: string | string[];
+  value?: V | V[];
   /**
-   * 选择模式 multiple 多选
+   * 选择模式 multiple / tags
    */
   mode?: 'multiple' | 'tags';
+  /** 允许清空 */
+  allowClear?: SelectProps['allowClear'];
+  /** 禁用 */
+  disabled?: boolean;
+  /** 尺寸 */
+  size?: SelectProps['size'];
+  /** 自定义类名 */
+  className?: string;
+  /** 自定义样式 */
+  style?: React.CSSProperties;
+  /** 下拉面板与选择器同宽设置（传 false 或像素值可避免窄框截断复杂选项） */
+  popupMatchSelectWidth?: boolean | number;
+  'data-testid'?: string;
+  'aria-label'?: string;
 }

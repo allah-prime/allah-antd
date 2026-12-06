@@ -43,7 +43,7 @@ export { default as PasswordLogin } from './Login/PasswordLogin';
 export { default as PageLoading } from './PageLoading';
 export { default as AsyncIcon } from './PageLoading/AsyncIcon';
 export { default as PollingProgressIcon } from './PollingProgressIcon';
-export { default as SelectSearch } from './SelectSearch';
+export { default as SelectSearch, SelectOptionItem, type SelectOptionItemProps } from './SelectSearch';
 export { default as SensitiveInfo } from './SensitiveInfo';
 export type { SensitiveInfoProps, SensitiveType } from './SensitiveInfo';
 export { default as SettingDrawer } from './SettingDrawer';
@@ -96,7 +96,11 @@ export {
 } from './AhPage/filterUtils';
 
 export type { IBuildKeysVo, IFileRelevanceVo, IUseType } from './FileUpload/type';
-export type { ISelectSearchProps } from './interface/component';
+export type {
+  ISelectSearchOption,
+  ISelectSearchProps,
+  SelectSearchValue
+} from './interface/component';
 export type { IItemListCardProps, ITemBarFunc, ItemBarProps } from './interface/item';
 export type { IListOptionsEvent, IListOptionsProps, IListSearchProps } from './interface/list';
 export type { ITagSwitchProps } from './interface/tag';

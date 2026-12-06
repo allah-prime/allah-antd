@@ -52,46 +52,11 @@ const BasicUsage = () => {
 export default BasicUsage;
 ```
 
-### 示例 2: 自定义选项渲染
+### 示例 2: 复杂下拉项与精简回显（推荐）
 
-这个示例展示了如何通过 `itemRender` 属性自定义选项的渲染方式。
+通过 `optionRender` + `SelectOptionItem` 渲染包含编码、标签、右侧辅助数据和副说明的复杂下拉项，同时借助 `selectedLabel` 或 `labelRender` 让输入框保持简洁回显，支持 `string | number` 泛型主键与 `popupMatchSelectWidth` 窄框宽弹层。
 
-```tsx
-import React, { useState } from 'react';
-import SelectSearch from './'; // 组件路径可能需要调整
-
-const options = [
-  { value: 'apple', label: 'Apple' },
-  { value: 'banana', label: 'Banana' },
-  { value: 'cherry', label: 'Cherry' }
-];
-
-const CustomItemRender = (item: any, index: number) => (
-  <div key={index} style={{ padding: '8px' }}>
-    {item.label} ({item.value})
-  </div>
-);
-
-const CustomRenderExample = () => {
-  const [selectedValue, setSelectedValue] = useState<string | undefined>();
-
-  const handleChange = (value: string) => {
-    setSelectedValue(value);
-  };
-
-  return (
-    <SelectSearch
-      options={options}
-      onChange={handleChange}
-      value={selectedValue}
-      itemRender={CustomItemRender}
-      placeholder="请选择水果"
-    />
-  );
-};
-
-export default CustomRenderExample;
-```
+<code src="./demo/RichOptionDemo.tsx"></code>
 
 ### 示例 3: 添加新选项功能
 
