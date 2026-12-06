@@ -43,7 +43,13 @@ export { default as PasswordLogin } from './Login/PasswordLogin';
 export { default as PageLoading } from './PageLoading';
 export { default as AsyncIcon } from './PageLoading/AsyncIcon';
 export { default as PollingProgressIcon } from './PollingProgressIcon';
-export { default as SelectSearch, SelectOptionItem, type SelectOptionItemProps } from './SelectSearch';
+export {
+  default as SelectSearch,
+  ProFormSelectSearch,
+  SelectOptionItem,
+  type ProFormSelectSearchProps,
+  type SelectOptionItemProps
+} from './SelectSearch';
 export { default as SensitiveInfo } from './SensitiveInfo';
 export type { SensitiveInfoProps, SensitiveType } from './SensitiveInfo';
 export { default as SettingDrawer } from './SettingDrawer';
