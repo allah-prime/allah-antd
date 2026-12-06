@@ -1,19 +1,75 @@
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { Divider, Input, Select, Space, Spin, Typography } from 'antd';
+import { Divider, Input, Select, Space, Spin, Tag, Typography } from 'antd';
 import debounce from 'lodash/debounce';
 import React, { useEffect } from 'react';
 import type {
+  ISelectOptionConfig,
+  ISelectOptionTag,
   ISelectSearchOption,
   ISelectSearchProps,
+  SelectOptionField,
   SelectSearchValue
 } from '../interface/component';
 import SelectOptionItem from './SelectOptionItem';
+
+const TAG_STYLE = { marginInlineEnd: 0 } as const;
 
 const toSearchable = (val: unknown): string => {
   if (typeof val === 'string' || typeof val === 'number') {
     return String(val).toLowerCase();
   }
   return '';
+};
+
+const readField = <R,>(row: any, field?: SelectOptionField<any, R>): R | undefined => {
+  if (field === undefined || row === undefined || row === null) {
+    return undefined;
+  }
+  return typeof field === 'function' ? field(row) : row[field];
+};
+
+const isOptionTag = (val: unknown): val is ISelectOptionTag => {
+  return (
+    typeof val === 'object' &&
+    val !== null &&
+    !React.isValidElement(val) &&
+    'text' in val
+  );
+};
+
+const renderSlot = (val: unknown): React.ReactNode => {
+  if (val === undefined || val === null || val === false || val === '') {
+    return undefined;
+  }
+  if (isOptionTag(val)) {
+    return (
+      <Tag color={val.color} style={TAG_STYLE}>
+        {val.text}
+      </Tag>
+    );
+  }
+  return val as React.ReactNode;
+};
+
+const buildSearchText = (row: any, config: ISelectOptionConfig<any, any>): string => {
+  if (typeof config.searchFields === 'function') {
+    return config.searchFields(row) || '';
+  }
+  if (Array.isArray(config.searchFields)) {
+    return config.searchFields
+      .map(key => {
+        const v = row?.[key];
+        return v === undefined || v === null ? '' : String(v);
+      })
+      .filter(Boolean)
+      .join(' ');
+  }
+  const parts = [
+    readField(row, config.code),
+    readField(row, config.title),
+    readField(row, config.description)
+  ];
+  return parts.map(toSearchable).filter(Boolean).join(' ');
 };
 
 function defaultFilterOption<V extends SelectSearchValue, T extends ISelectSearchOption<V, any>>(
@@ -32,9 +88,12 @@ function defaultFilterOption<V extends SelectSearchValue, T extends ISelectSearc
 
 function SelectSearchInner<
   V extends SelectSearchValue = string,
-  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>
+  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>,
+  RecordType = any
 >({
   options = [],
+  records,
+  optionConfig,
   fetchOptions,
   fetchByValue,
   debounceTimeout = 800,
@@ -62,7 +121,7 @@ function SelectSearchInner<
   popupMatchSelectWidth,
   'data-testid': dataTestId,
   'aria-label': ariaLabel
-}: ISelectSearchProps<V, T>) {
+}: ISelectSearchProps<V, T, RecordType>) {
   const [fetchedOptions, setFetchedOptions] = React.useState<T[]>([]);
   // 缓存已选/反查到的选项，避免异步模式下重新拉取列表后丢失已选值的 label
   const [selectedCache, setSelectedCache] = React.useState<T[]>([]);
@@ -81,6 +140,34 @@ function SelectSearchInner<
   const fetchingValuesRef = React.useRef<Set<string>>(new Set());
 
   const isAsync = !!fetchOptions;
+
+  // 若传入 records + optionConfig，自动声明式映射为标准选项列表
+  const mappedOptions = React.useMemo<T[]>(() => {
+    if (!records || !optionConfig) {
+      return options;
+    }
+    return records.map(row => {
+      const val =
+        optionConfig.value !== undefined
+          ? readField<V>(row, optionConfig.value)
+          : ((row as any)?.value ?? (row as any)?.id);
+      const title = readField(row, optionConfig.title);
+      const selected =
+        optionConfig.selectedLabel !== undefined
+          ? readField(row, optionConfig.selectedLabel)
+          : title;
+      const isDisabled =
+        optionConfig.disabled !== undefined ? Boolean(readField(row, optionConfig.disabled)) : undefined;
+      return {
+        value: val as V,
+        label: title,
+        selectedLabel: selected,
+        disabled: isDisabled,
+        searchText: buildSearchText(row, optionConfig),
+        data: row
+      } as T;
+    });
+  }, [records, optionConfig, options]);
 
   /**
    * 发起一次请求。fetchMode 决定加载态的表现：
@@ -162,21 +249,21 @@ function SelectSearchInner<
     if (isAsync) {
       append(fetchedOptions);
     }
-    append(options);
+    append(mappedOptions);
     append(selectedCache);
     return map;
-  }, [isAsync, fetchedOptions, options, selectedCache]);
+  }, [isAsync, fetchedOptions, mappedOptions, selectedCache]);
 
   const renderOptions = React.useMemo(() => {
     if (!isAsync) {
       const query = keyword.trim().toLowerCase();
-      if (!query) return options;
-      return options.filter(item =>
+      if (!query) return mappedOptions;
+      return mappedOptions.filter(item =>
         filterOption ? filterOption(query, item) : defaultFilterOption(query, item)
       );
     }
     return [...allKnownOptions.values()];
-  }, [isAsync, options, keyword, filterOption, allKnownOptions]);
+  }, [isAsync, mappedOptions, keyword, filterOption, allKnownOptions]);
 
   // 默认值回显：异步模式下 value 在当前列表里解析不了时，通过 fetchByValue 反查 label
   useEffect(() => {
@@ -245,7 +332,7 @@ function SelectSearchInner<
 
   const shouldShowSearchBar =
     showSearchBar === 'auto'
-      ? !!renderPanel || isAsync || options.length > searchThreshold
+      ? !!renderPanel || isAsync || mappedOptions.length > searchThreshold
       : showSearchBar;
 
   const searchInput = (
@@ -271,19 +358,41 @@ function SelectSearchInner<
 
   const hasSelectedLabel = React.useMemo(
     () =>
-      options.some(item => item.selectedLabel !== undefined) ||
+      mappedOptions.some(item => item.selectedLabel !== undefined) ||
       fetchedOptions.some(item => item.selectedLabel !== undefined) ||
       selectedCache.some(item => item.selectedLabel !== undefined),
-    [options, fetchedOptions, selectedCache]
+    [mappedOptions, fetchedOptions, selectedCache]
   );
 
   if (renderPanel) return renderPanel({ options: renderOptions, searchInput, keyword });
 
+  const renderByConfig = optionConfig
+    ? (oriOption: { data: T }) => {
+        const opt = oriOption.data;
+        const row = opt.data !== undefined ? opt.data : opt;
+        return (
+          <SelectOptionItem
+            code={readField(row, optionConfig.code)}
+            title={readField(row, optionConfig.title) ?? opt.label}
+            tag={optionConfig.tag ? renderSlot(optionConfig.tag(row)) : undefined}
+            extra={
+              optionConfig.extra !== undefined
+                ? renderSlot(readField(row, optionConfig.extra as any))
+                : undefined
+            }
+            description={readField(row, optionConfig.description)}
+          />
+        );
+      }
+    : undefined;
+
   const resolvedOptionRender = optionRender
     ? (oriOption: { data: T }, info: { index: number }) => optionRender(oriOption.data, info)
-    : itemRender
-      ? (oriOption: { data: T }, info: { index: number }) => itemRender(oriOption.data, info.index)
-      : selectProps?.optionRender;
+    : renderByConfig
+      ? renderByConfig
+      : itemRender
+        ? (oriOption: { data: T }, info: { index: number }) => itemRender(oriOption.data, info.index)
+        : selectProps?.optionRender;
 
   const resolvedLabelRender =
     labelRender || hasSelectedLabel
@@ -352,9 +461,10 @@ function SelectSearchInner<
 
 type SelectSearchComponent = (<
   V extends SelectSearchValue = string,
-  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>
+  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>,
+  RecordType = any
 >(
-  props: ISelectSearchProps<V, T>
+  props: ISelectSearchProps<V, T, RecordType>
 ) => React.ReactElement | null) & {
   OptionItem: typeof SelectOptionItem;
 };

@@ -48,6 +48,43 @@ export type IPasswordLoginProps = {
 
 export type SelectSearchValue = string | number;
 
+export interface ISelectOptionTag {
+  text: React.ReactNode;
+  color?: string;
+}
+
+export type SelectOptionField<T, R = React.ReactNode> = keyof T | ((row: T) => R);
+
+/**
+ * 声明式复杂下拉项配置：
+ * 传入 records + optionConfig 即可免写 optionRender JSX，自动生成 SelectOptionItem、精简回显与多字段搜索文本。
+ */
+export interface ISelectOptionConfig<
+  T = Record<string, any>,
+  V extends SelectSearchValue = SelectSearchValue
+> {
+  /** 从原始记录取 value（字段名或函数） */
+  value?: keyof T | ((row: T) => V);
+  /** 主标题（字段名或函数） */
+  title: SelectOptionField<T>;
+  /** 可选等宽编码前缀 */
+  code?: SelectOptionField<T>;
+  /** 主标题旁的标签（返回 { text, color } 时自动渲染为 Tag） */
+  tag?: (row: T) => React.ReactNode | ISelectOptionTag | undefined | false | null;
+  /** 右侧对齐辅助信息（返回 { text, color } 时自动渲染为 Tag） */
+  extra?:
+    | keyof T
+    | ((row: T) => React.ReactNode | ISelectOptionTag | undefined | false | null);
+  /** 第二行次级说明 */
+  description?: SelectOptionField<T>;
+  /** 选中后在输入框内回显的简洁内容（默认取 title） */
+  selectedLabel?: SelectOptionField<T>;
+  /** 是否禁用 */
+  disabled?: keyof T | ((row: T) => boolean);
+  /** 本地搜索参与匹配的字段列表或拼接函数 */
+  searchFields?: (keyof T)[] | ((row: T) => string);
+}
+
 export interface ISelectSearchOption<
   V extends SelectSearchValue = string,
   Data = Record<string, any>
@@ -70,7 +107,8 @@ export interface ISelectSearchOption<
 
 export interface ISelectSearchProps<
   V extends SelectSearchValue = string,
-  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>
+  T extends ISelectSearchOption<V, any> = ISelectSearchOption<V, any>,
+  RecordType = any
 > {
   /**
    * 事件变化的回调
@@ -81,6 +119,14 @@ export interface ISelectSearchProps<
    * 选项；异步模式下可作为首次加载前的兜底选项
    */
   options?: T[];
+  /**
+   * 原始业务数据列表：与 optionConfig 搭配使用，免手动 map 成 options
+   */
+  records?: RecordType[];
+  /**
+   * 声明式选项渲染与字段映射配置（支持搭配 records 或 options[].data 使用）
+   */
+  optionConfig?: ISelectOptionConfig<RecordType, V>;
   /**
    * 异步获取选项的方法，传入后进入异步模式：面板内搜索框输入时防抖调用，挂载及 refreshDepend 变化时以空关键字自动请求一次
    * @param search 搜索关键字

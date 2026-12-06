@@ -97,8 +97,11 @@ export {
 
 export type { IBuildKeysVo, IFileRelevanceVo, IUseType } from './FileUpload/type';
 export type {
+  ISelectOptionConfig,
+  ISelectOptionTag,
   ISelectSearchOption,
   ISelectSearchProps,
+  SelectOptionField,
   SelectSearchValue
 } from './interface/component';
 export type { IItemListCardProps, ITemBarFunc, ItemBarProps } from './interface/item';
