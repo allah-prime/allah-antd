@@ -54,6 +54,17 @@ type IOtherConfig = {
   iconPath?: string[];
 };
 
+/**
+ * 表格全局行为。
+ */
+export type IAhTableConfig = {
+  /**
+   * 为 true 时，未单独指定表头列的筛选字段按 name 挂到同名列。
+   * 与左侧筛选共用同一份 filterFields 和已选值。
+   */
+  headerFilter?: boolean;
+};
+
 type TAhAntdConfig = {
   // 文件上传
   upload?: TFileUploadConfig;
@@ -63,6 +74,8 @@ type TAhAntdConfig = {
   commReq?: ICommRequestConfig;
   // 其他配置
   other?: IOtherConfig;
+  // 表格
+  table?: IAhTableConfig;
   /**
    * 缓存在win下的别名
    */
@@ -98,6 +111,8 @@ class AhAntdConfig {
 
   private static other: IOtherConfig = {};
 
+  private static table: IAhTableConfig = {};
+
   private static winCacheKey: string;
 
   // 是否调试
@@ -115,6 +130,7 @@ class AhAntdConfig {
     areaReq = {},
     commReq = {},
     other = {},
+    table = {},
     winCacheKey = defWinCacheKey,
     isDebug = false
   }: TAhAntdConfig) {
@@ -131,6 +147,7 @@ class AhAntdConfig {
       AhAntdConfig.commReq = commReq;
       AhAntdConfig.isDebug = isDebug;
       AhAntdConfig.other = other;
+      AhAntdConfig.table = table;
       AhAntdConfig.instance = this;
       AhAntdConfig.winCacheKey = winCacheKey;
       AhAntdConfig.printVersion();
@@ -205,6 +222,20 @@ class AhAntdConfig {
       return window[this.winCacheKey].other || {};
     }
     return AhAntdConfig.other;
+  }
+
+  /**
+   * 读取表格全局配置。
+   * @return 未初始化时为空对象，headerFilter 视为关闭。
+   */
+  static getTableConfig(): IAhTableConfig {
+    this.getWinCacheKey();
+    // @ts-ignore
+    if (window && window[this.winCacheKey]) {
+      // @ts-ignore
+      return window[this.winCacheKey].table || {};
+    }
+    return AhAntdConfig.table || {};
   }
 
   static getWinCacheKey(): string {

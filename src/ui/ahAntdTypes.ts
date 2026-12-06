@@ -66,8 +66,12 @@ export type IAhFilterField = {
   fieldProps?: Record<string, unknown>;
   /** 默认以 chip 外露（即使没有值），如「状态类型」「处理人」 */
   defaultVisible?: boolean;
-  /** 字段的表头入口：匹配列 key，未配置 key 时匹配字符串 dataIndex */
-  headerColumn?: string;
+  /**
+   * 字段的表头入口。字符串匹配列 key，未配置 key 时匹配字符串 dataIndex。
+   * false 表示即使全局 headerFilter 打开也不挂到表头。
+   * 未设置且全局 headerFilter 为 true 时，用 name 匹配列，与左侧筛选共用本字段。
+   */
+  headerColumn?: string | false;
 };
 
 /** 排序字段 */

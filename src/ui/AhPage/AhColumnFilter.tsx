@@ -1,7 +1,27 @@
 import { LabelIconTip, type ProColumns } from '@ant-design/pro-components';
 import { Flex } from 'antd';
 import type { IAhFilterField } from '../ahAntdTypes';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import AhFieldDropdown from './AhFieldDropdown';
+
+/**
+ * 解析筛选字段要挂到的列键。
+ * 显式字符串优先；false 不挂；未设置时在全局开关打开后用字段 name。
+ * @param field 与左侧筛选共用的字段
+ * @return 列 key 或 dataIndex；不挂表头时无返回值
+ */
+function resolveHeaderColumn(field: IAhFilterField): string | undefined {
+  if (field.headerColumn === false) {
+    return undefined;
+  }
+  if (typeof field.headerColumn === 'string' && field.headerColumn.length > 0) {
+    return field.headerColumn;
+  }
+  if (AhAntdConfig.getTableConfig().headerFilter) {
+    return field.name;
+  }
+  return undefined;
+}
 
 export function withColumnFilters<T, V>(
   columns: ProColumns<T, V>[],
@@ -9,9 +29,15 @@ export function withColumnFilters<T, V>(
   values: Record<string, unknown>,
   onChange: (patch: Record<string, unknown>) => void
 ): ProColumns<T, V>[] {
-  const byColumn = new Map(
-    fields?.filter(field => field.headerColumn).map(field => [field.headerColumn, field])
-  );
+  const byColumn = new Map<string, IAhFilterField>();
+  fields?.forEach(field => {
+    const columnKey = resolveHeaderColumn(field);
+    if (!columnKey) {
+      return;
+    }
+    // 表头下拉沿用这份字段；补上列键后，搜索和批量选择与显式 headerColumn 一致。
+    byColumn.set(columnKey, { ...field, headerColumn: columnKey });
+  });
   if (!byColumn.size) return columns;
 
   const decorate = <ValueType,>(items: ProColumns<T, ValueType>[]): ProColumns<T, ValueType>[] =>

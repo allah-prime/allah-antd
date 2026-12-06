@@ -134,6 +134,8 @@ div 布局默认是「视图栏 + 左右两栏」：
 
 在 `filterFields` 中用 `headerColumn` 绑定列的 `key`（也可匹配未设置 key 的字符串 dataIndex）。表头、上方标签与条件弹层共用字段配置、下拉组件和筛选值。选项搜索复用 SelectSearch。已有原生列筛选的列优先使用原生入口。
 
+`AhAntdConfig.init({ table: { headerFilter: true } })` 打开后，未写 `headerColumn` 的字段按 `name` 挂到同名列，仍是同一份筛选数据。某个字段不进表头时写 `headerColumn: false`。
+
 | 字段类型 | 交互与请求值 |
 | --- | --- |
 | `select` | 点选后收起，再选当前项清除。发送选项原值。 |
