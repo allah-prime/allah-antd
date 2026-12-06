@@ -47,8 +47,11 @@ export {
   default as SelectSearch,
   ProFormSelectSearch,
   SelectOptionItem,
+  SelectSearchLight,
+  selectSearchValueTypeMap,
   type ProFormSelectSearchProps,
-  type SelectOptionItemProps
+  type SelectOptionItemProps,
+  type SelectSearchLightProps
 } from './SelectSearch';
 export { default as SensitiveInfo } from './SensitiveInfo';
 export type { SensitiveInfoProps, SensitiveType } from './SensitiveInfo';

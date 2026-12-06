@@ -474,6 +474,9 @@ SelectSearch.OptionItem = SelectOptionItem;
 
 export { default as ProFormSelectSearch } from './ProFormSelectSearch';
 export type { ProFormSelectSearchProps } from './ProFormSelectSearch';
+export { default as SelectSearchLight } from './SelectSearchLight';
+export type { SelectSearchLightProps } from './SelectSearchLight';
+export { selectSearchValueTypeMap } from './valueTypeMap';
 export { SelectOptionItem };
 export type { SelectOptionItemProps } from './SelectOptionItem';
 export default SelectSearch;
