@@ -1,7 +1,7 @@
 import { ProConfigProvider, ProTable, type ProColumns } from '@ant-design/pro-components';
 import { Card, Space, Typography } from 'antd';
 import React, { useState } from 'react';
-import { AhFormDetail, AhMoney, AhNumber, ahValueTypeMap, type AhValueType, type IAhFormDetailColumn } from '@allahjs/antd';
+import { AhFormDetail, AhMoney, AhNumber, AhProTable, ahValueTypeMap, type AhValueType, type IAhFormDetailColumn } from '@allahjs/antd';
 
 interface DemoRow {
   id: number;
@@ -39,6 +39,17 @@ const tableRows: DemoRow[] = [
   }
 ];
 
+const ahTableRows: DemoRow[] = [
+  {
+    id: 1,
+    billNo: 'PO202612080003',
+    orderQty: '75.000000000',
+    price: '18.500000',
+    amount: '1387.500000',
+    taxRate: '6.0000'
+  }
+];
+
 interface DetailData {
   id: number;
   totalAmount: string;
@@ -61,55 +72,76 @@ const BasicDemo: React.FC = () => {
   ];
 
   return (
-    <ProConfigProvider valueTypeMap={ahValueTypeMap}>
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <Card size="small" title="基础组件">
-          <Space size={24} wrap>
-            <Typography.Text>
-              金额：<AhMoney value="5625.000000" />
-            </Typography.Text>
-            <Typography.Text>
-              带符号负金额：<AhMoney value="-1234.500000" symbol="¥" colorize />
-            </Typography.Text>
-            <Typography.Text>
-              高精度单价：<AhMoney value="13805.309735" />
-            </Typography.Text>
-            <Typography.Text>
-              数量：<AhNumber value="45000.000000000" />
-            </Typography.Text>
-            <Typography.Text>
-              空值：<AhMoney value={null} />
-            </Typography.Text>
-          </Space>
-        </Card>
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      <ProConfigProvider valueTypeMap={ahValueTypeMap}>
+        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+          <Card size="small" title="基础组件">
+            <Space size={24} wrap>
+              <Typography.Text>
+                金额：<AhMoney value="5625.000000" />
+              </Typography.Text>
+              <Typography.Text>
+                带符号负金额：<AhMoney value="-1234.500000" symbol="¥" colorize />
+              </Typography.Text>
+              <Typography.Text>
+                高精度单价：<AhMoney value="13805.309735" />
+              </Typography.Text>
+              <Typography.Text>
+                数量：<AhNumber value="45000.000000000" />
+              </Typography.Text>
+              <Typography.Text>
+                空值：<AhMoney value={null} />
+              </Typography.Text>
+            </Space>
+          </Card>
 
-        <Card size="small" title="ProTable 自定义 valueType">
-          <ProTable<DemoRow, Record<string, never>, AhValueType>
-            rowKey="id"
-            search={false}
-            options={false}
-            pagination={false}
-            columns={tableColumns}
-            dataSource={tableRows}
-          />
-        </Card>
+          <Card size="small" title="ProTable 自定义 valueType">
+            <ProTable<DemoRow, Record<string, never>, AhValueType>
+              rowKey="id"
+              search={false}
+              options={false}
+              pagination={false}
+              columns={tableColumns}
+              dataSource={tableRows}
+            />
+          </Card>
 
-        <Card size="small" title="AhFormDetail 只读与行内编辑">
-          <AhFormDetail<DetailData>
-            column={3}
-            dataSource={detailData}
-            columns={detailColumns}
-            editable
-            onFieldSave={async (val, col, rec) => {
-              const key = col.dataIndex as keyof DetailData;
-              setDetailData({ ...rec, [key]: String(val ?? '') });
-              return true;
-            }}
-          />
-          <pre aria-label="保存结果">{JSON.stringify(detailData)}</pre>
-        </Card>
-      </Space>
-    </ProConfigProvider>
+          <Card size="small" title="AhFormDetail 只读与行内编辑">
+            <AhFormDetail<DetailData>
+              column={3}
+              dataSource={detailData}
+              columns={detailColumns}
+              editable
+              onFieldSave={async (val, col, rec) => {
+                const key = col.dataIndex as keyof DetailData;
+                setDetailData({ ...rec, [key]: String(val ?? '') });
+                return true;
+              }}
+            />
+            <pre aria-label="保存结果">{JSON.stringify(detailData)}</pre>
+          </Card>
+        </Space>
+      </ProConfigProvider>
+
+      <Card size="small" title="AhProTable 默认内置 valueType（无需外层 ProConfigProvider）">
+        <AhProTable<DemoRow, Record<string, unknown>, AhValueType>
+          rowKey="id"
+          search={false}
+          options={false}
+          autoPagination={false}
+          pagination={false}
+          alonePage={false}
+          containerStyle={{ height: 180 }}
+          columns={tableColumns as ProColumns<DemoRow, AhValueType>[]}
+          request={async () => ({
+            data: ahTableRows,
+            records: ahTableRows,
+            total: ahTableRows.length,
+            success: true
+          })}
+        />
+      </Card>
+    </Space>
   );
 };
 

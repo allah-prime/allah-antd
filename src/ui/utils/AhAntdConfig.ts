@@ -1,3 +1,4 @@
+import type { ProRenderFieldPropsType } from '@ant-design/pro-components';
 import type { TFileUploadConfig } from '../../types';
 import { fileUpload2Usage, IBaseFilter, IFormColumns, ITablePage } from '@allahjs/utils';
 import type { IAsyncTaskScheduleVo } from '@allahjs/utils';
@@ -110,6 +111,8 @@ type TAhAntdConfig = {
   money?: IAhMoneyConfig;
   // 数值默认显示配置
   number?: IAhNumberConfig;
+  // 全局 ProTable / ProDescriptions 自定义 valueTypeMap
+  valueTypeMap?: Record<string, ProRenderFieldPropsType>;
   /**
    * 缓存在win下的别名
    */
@@ -128,6 +131,7 @@ declare global {
 }
 
 const defWinCacheKey = 'AhAntdConfig';
+const EMPTY_VALUE_TYPE_MAP: Record<string, ProRenderFieldPropsType> = {};
 
 /**
  * 自有包的全局配置
@@ -151,6 +155,8 @@ class AhAntdConfig {
 
   private static number: IAhNumberConfig = {};
 
+  private static valueTypeMap: Record<string, ProRenderFieldPropsType> = EMPTY_VALUE_TYPE_MAP;
+
   private static winCacheKey: string;
 
   // 是否调试
@@ -171,6 +177,7 @@ class AhAntdConfig {
     table = {},
     money = {},
     number = {},
+    valueTypeMap = EMPTY_VALUE_TYPE_MAP,
     winCacheKey = defWinCacheKey,
     isDebug = false
   }: TAhAntdConfig) {
@@ -190,6 +197,7 @@ class AhAntdConfig {
       AhAntdConfig.table = table;
       AhAntdConfig.money = money;
       AhAntdConfig.number = number;
+      AhAntdConfig.valueTypeMap = valueTypeMap;
       AhAntdConfig.instance = this;
       AhAntdConfig.winCacheKey = winCacheKey;
       AhAntdConfig.printVersion();
@@ -304,6 +312,19 @@ class AhAntdConfig {
       return window[this.winCacheKey].number || {};
     }
     return AhAntdConfig.number || {};
+  }
+
+  /**
+   * 读取全局自定义 valueTypeMap。
+   */
+  static getValueTypeMap(): Record<string, ProRenderFieldPropsType> {
+    this.getWinCacheKey();
+    // @ts-ignore
+    if (window && window[this.winCacheKey]) {
+      // @ts-ignore
+      return window[this.winCacheKey].valueTypeMap || EMPTY_VALUE_TYPE_MAP;
+    }
+    return AhAntdConfig.valueTypeMap || EMPTY_VALUE_TYPE_MAP;
   }
 
   static getWinCacheKey(): string {

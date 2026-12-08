@@ -1,11 +1,13 @@
 import { ReloadOutlined } from '@ant-design/icons';
 import type { ParamsType } from '@ant-design/pro-components';
-import { ActionType, ProColumns, ProTable, ProTableProps } from '@ant-design/pro-components';
+import { ActionType, ProColumns, ProProvider, ProTable, ProTableProps } from '@ant-design/pro-components';
 import type { IBaseFilter } from '@allahjs/utils';
 import { useRequest } from 'ahooks';
 import { Pagination, TablePaginationConfig, Tooltip } from 'antd';
-import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { ahValueTypeMap } from '../AhMoney/valueTypeMap';
 import { useCssTokenSync } from '../utils';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import { useScrollbarDetection } from './useScrollbarDetection';
 import './AhProTable.less';
 import { ResizableHeaderCell } from './ResizeHandle';
@@ -416,6 +418,20 @@ function AhProTable<T extends Record<string, unknown>, U extends IParams = IPara
 
   useImperativeHandle(actionRef, () => tableRef.current);
 
+  const parentProConfig = useContext(ProProvider);
+  const configValueTypeMap = AhAntdConfig.getValueTypeMap();
+  const mergedProConfig = useMemo(
+    () => ({
+      ...parentProConfig,
+      valueTypeMap: {
+        ...ahValueTypeMap,
+        ...configValueTypeMap,
+        ...parentProConfig?.valueTypeMap
+      }
+    }),
+    [parentProConfig, configValueTypeMap]
+  );
+
   return (
     <div
       ref={containerRef}
@@ -425,56 +441,58 @@ function AhProTable<T extends Record<string, unknown>, U extends IParams = IPara
       }`}
       data-domid="ah-antd-pro-table-container"
     >
-      <ProTable<T, U, ValueType>
-        className={className}
-        actionRef={tableRef}
-        tableClassName={tableClassName}
-        request={runAsync}
-        pagination={false}
-        params={params}
-        styles={{
-          content:
-            effectiveScrollY > 0
+      <ProProvider.Provider value={mergedProConfig}>
+        <ProTable<T, U, ValueType>
+          className={className}
+          actionRef={tableRef}
+          tableClassName={tableClassName}
+          request={runAsync}
+          pagination={false}
+          params={params}
+          styles={{
+            content:
+              effectiveScrollY > 0
+                ? {
+                    height: Math.max(0, effectiveScrollY - (horizontalWidth ? 14 : 0)),
+                    maxHeight: Math.max(0, effectiveScrollY - (horizontalWidth ? 14 : 0)),
+                    overflowX: 'auto',
+                    overflowY: 'auto'
+                  }
+                : undefined
+          }}
+          rowSelection={
+            rowSelection
               ? {
-                  height: Math.max(0, effectiveScrollY - (horizontalWidth ? 14 : 0)),
-                  maxHeight: Math.max(0, effectiveScrollY - (horizontalWidth ? 14 : 0)),
-                  overflowX: 'auto',
-                  overflowY: 'auto'
+                  ...rowSelection,
+                  columnWidth: 50,
+                  onChange: (selectedRowKeys, selectedRows, info) => {
+                    setIsSelected(selectedRowKeys.length > 0);
+                    rowSelection.onChange?.(
+                      selectedRowKeys,
+                      selectedRows,
+                      info
+                    );
+                  }
                 }
-              : undefined
-        }}
-        rowSelection={
-          rowSelection
-            ? {
-                ...rowSelection,
-                columnWidth: 50,
-                onChange: (selectedRowKeys, selectedRows, info) => {
-                  setIsSelected(selectedRowKeys.length > 0);
-                  rowSelection.onChange?.(
-                    selectedRowKeys,
-                    selectedRows,
-                    info
-                  );
-                }
-              }
-            : false
-        }
-        scroll={
-          {
-            ...(scroll ?? {}),
-            ...(resizableColumns && scroll?.x == null ? { x: '100%' } : {}),
-            ...(Object.keys(columnWidths).length ? { x: Math.max(typeof scroll?.x === 'number' ? scroll.x : 0, Object.values(columnWidths).reduce((sum, width) => sum + width, rowSelection ? 50 : 0)) } : {}),
-            ...(effectiveScrollY > 0 ? { y: Math.max(0, effectiveScrollY - (horizontalWidth ? 14 : 0)) } : {})
+              : false
           }
-        }
-        size={size === 'middle' ? 'medium' : size}
-        {...rest}
-        components={resizableColumns ? {
-          ...props.components,
-          header: { ...props.components?.header, cell: ResizableHeaderCell }
-        } : props.components}
-        columns={resizableColumns ? resizeColumns(props.columns ?? []) : props.columns}
-      />
+          scroll={
+            {
+              ...(scroll ?? {}),
+              ...(resizableColumns && (scroll?.x === undefined || scroll?.x === null) ? { x: '100%' } : {}),
+              ...(Object.keys(columnWidths).length ? { x: Math.max(typeof scroll?.x === 'number' ? scroll.x : 0, Object.values(columnWidths).reduce((sum, width) => sum + width, rowSelection ? 50 : 0)) } : {}),
+              ...(effectiveScrollY > 0 ? { y: Math.max(0, effectiveScrollY - (horizontalWidth ? 14 : 0)) } : {})
+            }
+          }
+          size={size === 'middle' ? 'medium' : size}
+          {...rest}
+          components={resizableColumns ? {
+            ...props.components,
+            header: { ...props.components?.header, cell: ResizableHeaderCell }
+          } : props.components}
+          columns={resizableColumns ? resizeColumns(props.columns ?? []) : props.columns}
+        />
+      </ProProvider.Provider>
       <div ref={horizontalBarRef} className="ah-table-horizontal-scroll" style={{ display: horizontalWidth ? 'block' : 'none' }}>
         <div style={{ width: horizontalWidth, height: 1 }} />
       </div>

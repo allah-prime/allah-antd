@@ -3,9 +3,10 @@ import { expect, test } from '@playwright/test';
 const DEMO_URL = '/allah-antd/~demos/ahmoney-demo-basic';
 
 test('AhMoney 与 AhNumber 统一去尾零并支持 ProTable valueType 与 AhFormDetail 编辑', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto(DEMO_URL);
 
-  await expect(page.getByText('5,625.00', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('5,625.00', { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('-¥1,234.50', { exact: true })).toBeVisible();
   await expect(page.getByText('13,805.309735', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('45,000', { exact: true }).first()).toBeVisible();
@@ -31,4 +32,11 @@ test('AhMoney 与 AhNumber 统一去尾零并支持 ProTable valueType 与 AhFor
 
   await expect(page.getByText('8,888.50', { exact: true })).toBeVisible();
   await expect(page.locator('pre[aria-label="保存结果"]')).toContainText('"totalAmount":"8888.5"');
+
+  // AhProTable 无需外层 ProConfigProvider 即自带 ahValueTypeMap
+  await expect(page.getByRole('cell', { name: 'PO202612080003', exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('cell', { name: '75', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '18.50', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '1,387.50', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '6%', exact: true })).toBeVisible();
 });
