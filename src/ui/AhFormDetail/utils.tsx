@@ -3,9 +3,17 @@ import React from 'react';
 import { Skeleton } from 'antd';
 import { IFormColumns } from '@allahjs/utils';
 import AhImagePreview from '../AhImageRender/AhImagePreview';
+import AhMoney from '../AhMoney';
+import AhNumber from '../AhMoney/AhNumber';
 import { buildNewFormItemPropsVer } from '@allahjs/utils';
 import { getColumnKey, getFieldValueByColumn } from './editUtils';
-import type { IAhFormDetailColumn } from './types';
+import type { IAhFormDetailColumn, IDetailFieldProps } from './types';
+
+function stripPercentSuffix(value: unknown): string | number | null | undefined {
+  if (typeof value !== 'string') return value as number | null | undefined;
+  const trimmed = value.trim();
+  return trimmed.endsWith('%') ? trimmed.slice(0, -1).trim() : trimmed;
+}
 
 /**
  * 按照 title 类型的列对数据进行分组
@@ -64,12 +72,13 @@ export const groupColumnsByTitle = <T extends Record<string, any>>(
  * @returns 渲染内容
  */
 export const renderItemContent = <T extends Record<string, any>>(
-  column: IFormColumns<T>,
+  column: IAhFormDetailColumn<T> | IFormColumns<T>,
   record: T,
   emptyText: string = '暂无数据',
   primaryKey: string = 'id'
 ): React.ReactNode => {
-  const { renderFunKey, valueType, valueEnum, fieldProps } = column;
+  const { renderFunKey, valueType, valueEnum } = column;
+  const fieldProps = column.fieldProps as IDetailFieldProps | undefined;
 
   const value = getFieldValueByColumn(record, column);
 
@@ -81,7 +90,7 @@ export const renderItemContent = <T extends Record<string, any>>(
   }
 
   // 根据 valueType 处理不同类型的数据
-  switch (valueType) {
+  switch (valueType as string | undefined) {
     case 'select':
       if (valueEnum) {
         const enumItem = (valueEnum as any)[value as string];
@@ -105,12 +114,49 @@ export const renderItemContent = <T extends Record<string, any>>(
       return value ? '是' : '否';
 
     case 'money':
-      if (!fieldProps?.moneySymbol) {
-        return value;
-      }
-      return `${fieldProps.moneySymbol}${value}`;
+    case 'ahMoney':
+    case 'ahPrice':
+      return (
+        <AhMoney
+          value={value}
+          symbol={fieldProps?.symbol ?? fieldProps?.moneySymbol}
+          currency={fieldProps?.currency}
+          minDecimals={fieldProps?.minDecimals}
+          maxDecimals={fieldProps?.maxDecimals}
+          trimTrailingZeros={fieldProps?.trimTrailingZeros}
+          thousandSeparator={fieldProps?.thousandSeparator}
+          colorize={fieldProps?.colorize}
+          emptyText={emptyText}
+        />
+      );
+    case 'ahNumber':
+    case 'ahQty':
+      return (
+        <AhNumber
+          value={value}
+          minDecimals={fieldProps?.minDecimals}
+          maxDecimals={fieldProps?.maxDecimals}
+          trimTrailingZeros={fieldProps?.trimTrailingZeros}
+          thousandSeparator={fieldProps?.thousandSeparator}
+          prefix={fieldProps?.prefix}
+          suffix={fieldProps?.suffix}
+          colorize={fieldProps?.colorize}
+          emptyText={emptyText}
+        />
+      );
     case 'percent':
-      return `${value}%`;
+    case 'ahPercent':
+      return (
+        <AhNumber
+          value={stripPercentSuffix(value)}
+          suffix="%"
+          minDecimals={fieldProps?.minDecimals}
+          maxDecimals={fieldProps?.maxDecimals}
+          trimTrailingZeros={fieldProps?.trimTrailingZeros}
+          thousandSeparator={fieldProps?.thousandSeparator}
+          emptyText={emptyText}
+        />
+      );
     // 如果是文件
     case 'image':
       return (
@@ -147,7 +193,7 @@ export const generateDescriptionItems = <T extends Record<string, any>>(
   return columns
     .filter(item => {
       // 对数据进行
-      const newColumn = buildNewFormItemPropsVer({ value: data }, item);
+      const newColumn = buildNewFormItemPropsVer({ value: data }, item as IFormColumns<T>);
       return newColumn.show;
     })
     .map((column, index) => ({

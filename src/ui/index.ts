@@ -68,7 +68,19 @@ export { default as SearchContent } from './utils/SearchContent';
 export { default as SearchDiv, type ISearchDivProps } from './utils/SearchDiv';
 export { default as SoleButton } from './utils/SoleButton';
 export { AH_UI_VERSION, default as AhAntdConfig, ahLog } from './utils/AhAntdConfig';
-export type { IAhTableConfig } from './utils/AhAntdConfig';
+export type { IAhMoneyConfig, IAhNumberConfig, IAhTableConfig } from './utils/AhAntdConfig';
+export { default as AhMoney, type IAhMoneyProps } from './AhMoney';
+export { default as AhNumber, type IAhNumberProps } from './AhMoney/AhNumber';
+export {
+  formatDecimal,
+  formatMoney,
+  formatNumber,
+  isNegativeDecimal,
+  type IFormatDecimalOptions,
+  type IFormatMoneyOptions,
+  type IFormatNumberOptions
+} from './AhMoney/format';
+export { ahValueTypeMap, moneyValueTypeMap, type AhValueType } from './AhMoney/valueTypeMap';
 export {
     buildUploadObj,
     downFile,

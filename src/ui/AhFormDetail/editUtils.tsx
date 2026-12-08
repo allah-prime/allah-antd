@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Form } from 'antd';
 import dayjs from 'dayjs';
 import {
   ProFormCascader,
@@ -23,6 +24,51 @@ import {
   ProFormTreeSelect
 } from '@ant-design/pro-components';
 import { IFormColumns, ProSchemaValueEnumObj } from '@allahjs/utils';
+import AhMoney from '../AhMoney';
+import AhNumber from '../AhMoney/AhNumber';
+import type { IAhFormDetailColumn, IDetailFieldProps } from './types';
+
+type DetailColumn<T extends Record<string, any> = any> = IAhFormDetailColumn<T> | IFormColumns<T>;
+
+const WatchedMoneyRead: React.FC<{ value?: string | number | null; fieldProps?: Record<string, any> }> = ({
+  value,
+  fieldProps
+}) => (
+  <AhMoney
+    value={value}
+    symbol={fieldProps?.symbol ?? fieldProps?.moneySymbol}
+    currency={fieldProps?.currency}
+    minDecimals={fieldProps?.minDecimals}
+    maxDecimals={fieldProps?.maxDecimals}
+    trimTrailingZeros={fieldProps?.trimTrailingZeros}
+    thousandSeparator={fieldProps?.thousandSeparator}
+    colorize={fieldProps?.colorize}
+    emptyText={fieldProps?.emptyText ?? '—'}
+  />
+);
+
+const WatchedNumberRead: React.FC<{
+  value?: string | number | null;
+  fieldProps?: Record<string, any>;
+  isPercent?: boolean;
+}> = ({ value, fieldProps, isPercent }) => {
+  const normalized = isPercent && typeof value === 'string' && value.trim().endsWith('%')
+    ? value.trim().slice(0, -1).trim()
+    : value;
+  return (
+    <AhNumber
+      value={normalized}
+      minDecimals={fieldProps?.minDecimals}
+      maxDecimals={fieldProps?.maxDecimals}
+      trimTrailingZeros={fieldProps?.trimTrailingZeros}
+      thousandSeparator={fieldProps?.thousandSeparator}
+      prefix={fieldProps?.prefix}
+      suffix={isPercent ? (fieldProps?.suffix ?? '%') : fieldProps?.suffix}
+      colorize={fieldProps?.colorize}
+      emptyText={fieldProps?.emptyText ?? '—'}
+    />
+  );
+};
 
 /** date 类型默认格式 */
 const DEFAULT_DATE_FORMAT = 'YYYY-MM-DD';
@@ -30,7 +76,7 @@ const DEFAULT_DATE_FORMAT = 'YYYY-MM-DD';
 const DEFAULT_DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
 const DEFAULT_TIME_FORMAT = 'HH:mm:ss';
 
-export function getFieldPath(column: IFormColumns): (string | number)[] {
+export function getFieldPath(column: DetailColumn): (string | number)[] {
   const path = Array.isArray(column.dataIndex) ? column.dataIndex : [column.dataIndex];
   return path.map(part => typeof part === 'number' ? part : String(part));
 }
@@ -49,7 +95,7 @@ export function hasFieldPath(value: unknown, path: (string | number)[]): boolean
 /**
  * 获取列的唯一标识（dataIndex 支持数组嵌套）
  */
-export const getColumnKey = <T extends Record<string, any>>(column: IFormColumns<T>): string => {
+export const getColumnKey = <T extends Record<string, any>>(column: DetailColumn<T>): string => {
   const { dataIndex, key } = column;
   if (key !== undefined) return String(key);
   if (Array.isArray(dataIndex)) return dataIndex.join('.');
@@ -61,7 +107,7 @@ export const getColumnKey = <T extends Record<string, any>>(column: IFormColumns
  */
 export const getFieldValueByColumn = <T extends Record<string, any>>(
   record: T | undefined,
-  column: IFormColumns<T>
+  column: DetailColumn<T>
 ): any => {
   if (!record) return undefined;
   if (Array.isArray(column.dataIndex)) {
@@ -78,7 +124,7 @@ export const getFieldValueByColumn = <T extends Record<string, any>>(
  */
 export const setFieldValueByColumn = <T extends Record<string, any>>(
   record: T | undefined,
-  column: IFormColumns<T>,
+  column: DetailColumn<T>,
   value: any
 ): T => {
   const path = Array.isArray(column.dataIndex)
@@ -98,7 +144,7 @@ export const setFieldValueByColumn = <T extends Record<string, any>>(
  * 归一化 valueEnum：支持函数（传入当前 record 求值）和 Map（转为对象）
  */
 const normalizeValueEnum = <T extends Record<string, any>>(
-  valueEnum: IFormColumns<T>['valueEnum'],
+  valueEnum: DetailColumn<T>['valueEnum'],
   record: T
 ): ProSchemaValueEnumObj | undefined => {
   if (!valueEnum) return undefined;
@@ -119,7 +165,7 @@ const normalizeValueEnum = <T extends Record<string, any>>(
 /**
  * 把列的校验配置（verRules + rules）转成 antd Form 的 rules
  */
-export const buildFieldRules = <T extends Record<string, any>>(column: IFormColumns<T>): any[] | undefined => {
+export const buildFieldRules = <T extends Record<string, any>>(column: DetailColumn<T>): any[] | undefined => {
   const rules: any[] = [];
   const verRules = column.verRules;
   if (verRules) {
@@ -151,7 +197,7 @@ export const buildFieldRules = <T extends Record<string, any>>(column: IFormColu
  */
 export const formatFieldValue = <T extends Record<string, any>>(
   value: any,
-  column: IFormColumns<T>
+  column: DetailColumn<T>
 ): any => {
   const formatDate = (val: any): any => {
     if (val && dayjs.isDayjs(val)) {
@@ -183,13 +229,14 @@ export const formatFieldValue = <T extends Record<string, any>>(
  * label 由 Descriptions 渲染，这里不设置 label；值由表单 store 统一管理（setFieldsValue 初始化）
  */
 export const renderProFormField = <T extends Record<string, any>>(
-  column: IFormColumns<T>,
+  column: IAhFormDetailColumn<T>,
   record: T,
   mode: 'read' | 'edit',
-  fieldControlRender?: (column: IFormColumns<T>, record: T) => React.ReactNode,
+  fieldControlRender?: (column: IAhFormDetailColumn<T>, record: T) => React.ReactNode,
   focusOnMount = true
 ): React.ReactNode => {
-  const { valueType, dataIndex, disabled, fieldProps, options, request } = column;
+  const { valueType, dataIndex, disabled, options, request } = column;
+  const fieldProps = column.fieldProps as IDetailFieldProps | undefined;
   const isEdit = mode === 'edit';
 
   // 编辑态接管：fieldControlRender 仅在 edit 模式生效，read 模式统一走 ProField 展示
@@ -214,7 +261,7 @@ export const renderProFormField = <T extends Record<string, any>>(
     proFieldProps: { mode }
   } as any;
 
-  switch (valueType) {
+  switch (valueType as string | undefined) {
     case 'textarea':
       return (
         <ProFormTextArea
@@ -285,23 +332,59 @@ export const renderProFormField = <T extends Record<string, any>>(
       return <ProFormDigit {...commonProps} />;
     case 'digitRange':
       return <ProFormDigitRange {...commonProps} />;
-    case 'money': {
-      const moneySymbol = fieldProps?.moneySymbol;
+    case 'money':
+    case 'ahMoney':
+    case 'ahPrice': {
+      const moneySymbol = fieldProps?.symbol ?? fieldProps?.moneySymbol;
+      if (!isEdit) {
+        return (
+          <Form.Item name={name} style={{ marginBottom: 0 }}>
+            <WatchedMoneyRead fieldProps={fieldProps} />
+          </Form.Item>
+        );
+      }
       return (
         <ProFormDigit
           {...commonProps}
           fieldProps={{
+            stringMode: true,
             ...mergedFieldProps,
-            prefix: isEdit && typeof moneySymbol === 'string' ? moneySymbol : undefined
+            prefix: typeof moneySymbol === 'string' ? moneySymbol : undefined
           }}
         />
       );
     }
-    case 'percent':
+    case 'ahNumber':
+    case 'ahQty':
+      if (!isEdit) {
+        return (
+          <Form.Item name={name} style={{ marginBottom: 0 }}>
+            <WatchedNumberRead fieldProps={fieldProps} />
+          </Form.Item>
+        );
+      }
       return (
         <ProFormDigit
           {...commonProps}
-          fieldProps={{ ...mergedFieldProps, suffix: isEdit ? '%' : undefined }}
+          fieldProps={{
+            stringMode: true,
+            ...mergedFieldProps
+          }}
+        />
+      );
+    case 'percent':
+    case 'ahPercent':
+      if (!isEdit) {
+        return (
+          <Form.Item name={name} style={{ marginBottom: 0 }}>
+            <WatchedNumberRead fieldProps={fieldProps} isPercent />
+          </Form.Item>
+        );
+      }
+      return (
+        <ProFormDigit
+          {...commonProps}
+          fieldProps={{ stringMode: true, ...mergedFieldProps, suffix: '%' }}
         />
       );
     case 'switch':

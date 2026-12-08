@@ -156,7 +156,9 @@ const AhFormDetail = <T extends Record<string, any> = any>(props: IAhFormDetailP
           loadData ? loadData() : record,
           loadColumns ? loadColumns(props.formId) : undefined
         ]))
-        .then(([nextRecord, sourceColumns]) => applySource(nextRecord, sourceColumns))
+        .then(([nextRecord, sourceColumns]) =>
+          applySource(nextRecord, sourceColumns as IAhFormDetailColumn<T>[] | undefined)
+        )
         .catch(() => applySource(record));
     } else {
       applySource(record);

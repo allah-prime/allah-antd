@@ -65,6 +65,36 @@ export type IAhTableConfig = {
   headerFilter?: boolean;
 };
 
+export type IAhMoneyConfig = {
+  /** 货币符号（如 '¥'），默认 false */
+  symbol?: string | false;
+  /** 货币代码（如 'CNY'） */
+  currency?: string;
+  /** 最少保留小数位，默认 2 */
+  minDecimals?: number;
+  /** 最多保留小数位 */
+  maxDecimals?: number;
+  /** 是否去掉小数末尾多余的 0，默认 true */
+  trimTrailingZeros?: boolean;
+  /** 是否启用千分位逗号，默认 true */
+  thousandSeparator?: boolean;
+  /** 空值展示文本，默认 '—' */
+  emptyText?: string;
+};
+
+export type IAhNumberConfig = {
+  /** 最少保留小数位，默认 0 */
+  minDecimals?: number;
+  /** 最多保留小数位 */
+  maxDecimals?: number;
+  /** 是否去掉小数末尾多余的 0，默认 true */
+  trimTrailingZeros?: boolean;
+  /** 是否启用千分位逗号，默认 true */
+  thousandSeparator?: boolean;
+  /** 空值展示文本，默认 '—' */
+  emptyText?: string;
+};
+
 type TAhAntdConfig = {
   // 文件上传
   upload?: TFileUploadConfig;
@@ -76,6 +106,10 @@ type TAhAntdConfig = {
   other?: IOtherConfig;
   // 表格
   table?: IAhTableConfig;
+  // 金额默认显示配置
+  money?: IAhMoneyConfig;
+  // 数值默认显示配置
+  number?: IAhNumberConfig;
   /**
    * 缓存在win下的别名
    */
@@ -113,6 +147,10 @@ class AhAntdConfig {
 
   private static table: IAhTableConfig = {};
 
+  private static money: IAhMoneyConfig = {};
+
+  private static number: IAhNumberConfig = {};
+
   private static winCacheKey: string;
 
   // 是否调试
@@ -131,6 +169,8 @@ class AhAntdConfig {
     commReq = {},
     other = {},
     table = {},
+    money = {},
+    number = {},
     winCacheKey = defWinCacheKey,
     isDebug = false
   }: TAhAntdConfig) {
@@ -148,6 +188,8 @@ class AhAntdConfig {
       AhAntdConfig.isDebug = isDebug;
       AhAntdConfig.other = other;
       AhAntdConfig.table = table;
+      AhAntdConfig.money = money;
+      AhAntdConfig.number = number;
       AhAntdConfig.instance = this;
       AhAntdConfig.winCacheKey = winCacheKey;
       AhAntdConfig.printVersion();
@@ -236,6 +278,32 @@ class AhAntdConfig {
       return window[this.winCacheKey].table || {};
     }
     return AhAntdConfig.table || {};
+  }
+
+  /**
+   * 读取金额默认展示配置。
+   */
+  static getMoneyConfig(): IAhMoneyConfig {
+    this.getWinCacheKey();
+    // @ts-ignore
+    if (window && window[this.winCacheKey]) {
+      // @ts-ignore
+      return window[this.winCacheKey].money || {};
+    }
+    return AhAntdConfig.money || {};
+  }
+
+  /**
+   * 读取数值默认展示配置。
+   */
+  static getNumberConfig(): IAhNumberConfig {
+    this.getWinCacheKey();
+    // @ts-ignore
+    if (window && window[this.winCacheKey]) {
+      // @ts-ignore
+      return window[this.winCacheKey].number || {};
+    }
+    return AhAntdConfig.number || {};
   }
 
   static getWinCacheKey(): string {

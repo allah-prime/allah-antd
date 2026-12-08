@@ -1,6 +1,6 @@
 import React from 'react';
 import { DescriptionsProps, FormInstance } from 'antd';
-import { IFormColumns, ISizeType } from '@allahjs/utils';
+import { FormItemProps, IFormColumns, ISizeType, IValueType } from '@allahjs/utils';
 import type { IUploadProps } from '../../types';
 import type { IAsyncCascaderProps } from '../AsyncCascader/interface';
 import type { IAsyncTreeModalProps } from '../AsyncTree/interface';
@@ -45,7 +45,14 @@ export type IAhFormDetailRenderer<T = any> = Partial<
   Pick<Extract<IAhFormDetailEditor<T>, { type: 'custom' }>, 'renderValue' | 'renderControl'>
 >;
 
-export interface IAhFormDetailColumn<T = any> extends IFormColumns<T> {
+export interface IAhFormDetailColumn<T = any>
+  extends Omit<IFormColumns<T>, 'valueType' | 'fieldProps' | 'columns'> {
+  /** 数据的渲染方式，支持内置与 ahMoney/ahPrice/ahNumber/ahQty/ahPercent */
+  valueType?: DetailValueType;
+  /** 字段属性配置 */
+  fieldProps?: Omit<FormItemProps, 'format'> & IDetailFieldProps;
+  /** 子列配置，用于嵌套表单结构 */
+  columns?: IAhFormDetailColumn<T>[];
   /** 字段占用的详情列数，filled 表示占满当前行剩余空间 */
   span?: NonNullable<DescriptionsProps['items']>[number]['span'];
   /** ERP 业务控件及其查看态格式 */
@@ -119,11 +126,11 @@ export interface IAhFormDetailProps<T = any> {
    * 返回 false 或抛出异常则停留在编辑态。
    * 不传时视为保存成功，仅更新组件内部数据（纯前端模式）
    */
-  onFieldSave?: (value: any, column: IFormColumns<T>, record: T) => Promise<boolean> | boolean;
+  onFieldSave?: (value: any, column: IAhFormDetailColumn<T>, record: T) => Promise<boolean> | boolean;
   /** 自定义铅笔按钮渲染，默认渲染 EditOutlined 图标 */
-  pencilRender?: (column: IFormColumns<T>, record: T) => React.ReactNode;
+  pencilRender?: (column: IAhFormDetailColumn<T>, record: T) => React.ReactNode;
   /** 自定义编辑控件渲染，优先级高于内置的 valueType 映射 */
-  fieldControlRender?: (column: IFormColumns<T>, record: T) => React.ReactNode;
+  fieldControlRender?: (column: IAhFormDetailColumn<T>, record: T) => React.ReactNode;
   /** 单字段保存成功后的数据回调，便于外部同步最新的数据 */
   onDataChange?: (newData: T) => void;
   /** 用于获取组件内部的表单实例，可在外部做校验、取值等操作。支持 useRef、回调 ref 和旧的 MutableRefObject */
@@ -151,7 +158,7 @@ export interface IDetailRenderContext<T = any> {
   /** 完整记录 */
   record: T;
   /** 列配置 */
-  column: IFormColumns<T>;
+  column: IAhFormDetailColumn<T>;
   /** 渲染类型 */
   type: 'read';
 }
@@ -160,23 +167,40 @@ export interface IDetailRenderContext<T = any> {
  * 支持的值类型枚举
  */
 export type DetailValueType =
-  | 'text'
-  | 'select'
-  | 'date'
-  | 'switch'
-  | 'money'
-  | 'percent'
-  | 'option'
-  | string;
+  | IValueType
+  | 'ahMoney'
+  | 'ahPrice'
+  | 'ahNumber'
+  | 'ahQty'
+  | 'ahPercent'
+  | (string & {});
 
 /**
  * 字段属性配置
  */
 export interface IDetailFieldProps {
   /** 日期格式 */
-  format?: string;
+  format?: string | ((value: any) => string);
   /** 货币符号 */
   moneySymbol?: string | false;
+  /** 货币符号（同 moneySymbol） */
+  symbol?: string | false;
+  /** 货币代码（如 'CNY'） */
+  currency?: string;
+  /** 最少保留小数位 */
+  minDecimals?: number;
+  /** 最多保留小数位 */
+  maxDecimals?: number;
+  /** 是否去掉小数末尾多余的 0 */
+  trimTrailingZeros?: boolean;
+  /** 是否启用千分位逗号 */
+  thousandSeparator?: boolean;
+  /** 负数时使用语义错误色 */
+  colorize?: boolean;
+  /** 前缀 */
+  prefix?: React.ReactNode;
+  /** 后缀 */
+  suffix?: React.ReactNode;
   /** 其他自定义属性 */
   [key: string]: any;
 }
