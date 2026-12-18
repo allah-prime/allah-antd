@@ -116,11 +116,18 @@ const AhModalFormColumns = <T extends Record<string, any>>(props: IAhModalFormCo
   const empty = useMemo(() => ({}) as T, []);
 
   const mode = modeProp ?? innerMode;
+  const openedModeRef = useRef<IAhModalFormMode>(modeProp ?? defaultMode ?? (dataSource ? 'view' : 'create'));
+  const wasVisibleRef = useRef(false);
 
   // 每次打开或初始状态变化时，回到调用方给定的起点并重建表单
   useEffect(() => {
+    const startMode = modeProp ?? defaultMode ?? (dataSource ? 'view' : 'create');
+    if (visible && !wasVisibleRef.current) {
+      openedModeRef.current = startMode;
+    }
+    wasVisibleRef.current = visible;
     setRecord(dataSource);
-    setInnerMode(modeProp ?? defaultMode ?? (dataSource ? 'view' : 'create'));
+    setInnerMode(startMode);
     setSession((n) => n + 1);
     setSaving(false);
   }, [visible, defaultMode]);
@@ -137,10 +144,10 @@ const AhModalFormColumns = <T extends Record<string, any>>(props: IAhModalFormCo
     onModeChange?.(next);
   };
 
-  /** 取消：编辑回到详情并丢弃草稿，新增和详情直接关闭 */
+  /** 取消：从详情进入编辑时回到详情并丢弃草稿；直接以编辑或新增打开则关闭弹窗 */
   const cancel = () => {
     if (saving) return;
-    if (mode === 'edit' && record) {
+    if (mode === 'edit' && record && openedModeRef.current === 'view') {
       changeMode('view');
       return;
     }
@@ -155,7 +162,7 @@ const AhModalFormColumns = <T extends Record<string, any>>(props: IAhModalFormCo
     try {
       const result = await onSave?.(values, mode);
       if (result === false) return;
-      if (mode === 'create') {
+      if (mode === 'create' || openedModeRef.current === 'edit') {
         onCancel?.();
         return;
       }
