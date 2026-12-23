@@ -11,6 +11,7 @@ import { AddOutline } from 'antd-mobile-icons';
 import type { ImageUploadItem } from 'antd-mobile/es/components/image-uploader';
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import AhMobileConfig from '../utils/AhMobileConfig';
+import AhAntdConfig from '../../ui/utils/AhAntdConfig';
 import FileIcon from './FileIcon';
 import FilePreview from './FilePreview';
 import './index.less';
@@ -76,7 +77,7 @@ const AhFileUpload: React.FC<IAhFileUploadProps> = props => {
     capture
   } = props;
 
-  const [fileList, setFileList] = useState<IFileObjVoBase[]>(value || []);
+  const [fileList, setFileList] = useState<IFileObjVoBase[]>((value || []) as IFileObjVoBase[]);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewFile, setPreviewFile] = useState<IFileObjVoBase>();
   const [previewMap, setPreviewMap] = useState<Record<string, string>>({});
@@ -165,7 +166,8 @@ const AhFileUpload: React.FC<IAhFileUploadProps> = props => {
     const processedValue = normalizedValue.map((file, index) => {
       const fileName = file.fileName || file.name || '未知文件';
       const suffix = file.suffix || fileName.split('.').pop()?.toLowerCase() || '';
-      const uid = file.uid || file.dbFileId || file.fileId || `${fileName}-${index}`;
+      const uid =
+        file.uid || file.dbFileId || AhAntdConfig.getFileId(file as any) || `${fileName}-${index}`;
       const preview = file.preview || file.url || '';
 
       if (preview) {

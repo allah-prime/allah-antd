@@ -3,9 +3,27 @@ import type { IFileObjVoBase } from '@allahjs/utils';
 import { IEnumBusiType, IFileUpload2UsageType } from '@allahjs/utils';
 import type { UploadFile } from 'antd/lib/upload/interface';
 import type { UploadProps } from 'antd/lib/upload/Upload';
+import type React from 'react';
 import type { IProgressInfo } from './progress';
 
 export type IFileObjVo = IFileObjVoBase & UploadFile;
+
+/**
+ * 兼容 @theling/utils 等跨包 IFileObjVoBase 结构的宽松类型。
+ */
+export type ICompatFileObjVo = Omit<
+  IFileObjVoBase,
+  'fileId' | 'permission' | 'usage' | 'useType' | 'fileType' | 'busiType'
+> & {
+  fileId?: string;
+  zlFileId?: string;
+  permission?: IFileObjVoBase['permission'] | number;
+  usage?: IFileUpload2UsageType | any;
+  useType?: IFileUpload2UsageType | any;
+  fileType?: IFileUpload2UsageType | any;
+  busiType?: IEnumBusiType | any;
+  [key: string]: any;
+};
 
 /**
  * 文件上传组件的通用属性接口
@@ -14,7 +32,7 @@ export interface IUploadProps {
   /**
    * 上传之前的钩子
    */
-  uploadRef?: IUploadRef;
+  uploadRef?: IUploadRef | React.RefObject<any>;
   /**
    * 仅为新文件申请上传信息，保留已上传文件；适用于编辑草稿的确认与重试。
    */
@@ -24,11 +42,11 @@ export interface IUploadProps {
   /**
    * 文件列表
    */
-  value?: IFileObjVoBase[];
+  value?: ICompatFileObjVo[];
   /**
    * 文件变化回调
    */
-  onChange?: (fileList: IFileObjVoBase[]) => void;
+  onChange?: (fileList: any[]) => void;
   /**
    * 删除文件回调
    */
@@ -36,15 +54,15 @@ export interface IUploadProps {
   /**
    * @deprecated 请使用 busiScene 代替
    */
-  fileType?: IFileUpload2UsageType;
+  fileType?: IFileUpload2UsageType | any;
   /**
    * @deprecated 请使用 busiScene 代替
    */
-  usage?: IFileUpload2UsageType;
+  usage?: IFileUpload2UsageType | any;
   /**
    *  @deprecated 请使用 busiScene 代替
    */
-  busiType?: IEnumBusiType;
+  busiType?: IEnumBusiType | any;
   /**
    * 业务场景
    */
@@ -78,7 +96,7 @@ export interface IUploadProps {
    * @param files
    */
   uploadRequest?: (
-    files: IFileObjVoBase,
+    files: any,
     onProgress?: (v: IProgressInfo) => void
   ) => Promise<string>;
   /**
@@ -87,16 +105,14 @@ export interface IUploadProps {
    * @param onProgress 上传进度回调
    */
   uploadLocalRequest?: (
-    fileData: IFileObjVoBase & {
-      formData: FormData;
-    },
+    fileData: any,
     onProgress?: (v: IProgressInfo) => void
   ) => Promise<string>;
   /**
    * 申请文件key的接口
    * @param file
    */
-  fileKeyRequest?: (files: IFileObjVoBase[]) => Promise<IFileObjVoBase[]>;
+  fileKeyRequest?: (files: any[]) => Promise<any[]>;
   /**
    * 文件下载
    */
@@ -104,11 +120,11 @@ export interface IUploadProps {
   /**
    * 文件的权限 - 0 公开，1 私有，2 登录后可以查看
    */
-  permission?: IFileObjVoBase['permission'];
+  permission?: IFileObjVoBase['permission'] | number;
   /**
    * 自定义上传按钮渲染
    */
-  customUploadRender?: (disabled: boolean, fileList: IFileObjVoBase[]) => React.ReactNode;
+  customUploadRender?: (disabled: boolean, fileList: any[]) => React.ReactNode;
   /**
    * 接受的文件类型
    */

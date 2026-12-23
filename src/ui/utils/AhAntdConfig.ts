@@ -64,6 +64,21 @@ export type IAhTableConfig = {
    * 与左侧筛选共用同一份 filterFields 和已选值。
    */
   headerFilter?: boolean;
+  /**
+   * AhPageContent 默认是否启用旧版折叠筛选栏（searchLayout === 'div' 时生效）。
+   * 单页面显式传入 searchCollapsible 时以页面为准。
+   */
+  searchCollapsible?: boolean;
+};
+
+/**
+ * 运行时字段映射配置：兼容历史后端或旧数据结构使用的字段名。
+ */
+export type IAhFieldMapConfig = {
+  /** 文件唯一标识字段名，默认 'fileId'；旧后端兼容可配 'zlFileId' */
+  fileId?: string;
+  /** 拖拽项主键字段名，默认 'ahKey'；旧数据兼容可配 'zlKey' */
+  dndKey?: string;
 };
 
 export type IAhMoneyConfig = {
@@ -107,6 +122,8 @@ type TAhAntdConfig = {
   other?: IOtherConfig;
   // 表格
   table?: IAhTableConfig;
+  // 运行时字段映射
+  fieldMap?: IAhFieldMapConfig;
   // 金额默认显示配置
   money?: IAhMoneyConfig;
   // 数值默认显示配置
@@ -151,6 +168,8 @@ class AhAntdConfig {
 
   private static table: IAhTableConfig = {};
 
+  private static fieldMap: IAhFieldMapConfig = {};
+
   private static money: IAhMoneyConfig = {};
 
   private static number: IAhNumberConfig = {};
@@ -175,6 +194,7 @@ class AhAntdConfig {
     commReq = {},
     other = {},
     table = {},
+    fieldMap = {},
     money = {},
     number = {},
     valueTypeMap = EMPTY_VALUE_TYPE_MAP,
@@ -195,6 +215,7 @@ class AhAntdConfig {
       AhAntdConfig.isDebug = isDebug;
       AhAntdConfig.other = other;
       AhAntdConfig.table = table;
+      AhAntdConfig.fieldMap = fieldMap;
       AhAntdConfig.money = money;
       AhAntdConfig.number = number;
       AhAntdConfig.valueTypeMap = valueTypeMap;
@@ -286,6 +307,37 @@ class AhAntdConfig {
       return window[this.winCacheKey].table || {};
     }
     return AhAntdConfig.table || {};
+  }
+
+  /**
+   * 读取运行时字段映射配置。
+   */
+  static getFieldMap(): IAhFieldMapConfig {
+    this.getWinCacheKey();
+    // @ts-ignore
+    if (window && window[this.winCacheKey]) {
+      // @ts-ignore
+      return window[this.winCacheKey].fieldMap || {};
+    }
+    return AhAntdConfig.fieldMap || {};
+  }
+
+  /**
+   * 读取兼容后的文件唯一标识（优先 fieldMap.fileId，依次回退 fileId / zlFileId）。
+   */
+  static getFileId(obj?: Record<string, any> | null): string | undefined {
+    if (!obj) return undefined;
+    const key = this.getFieldMap().fileId || 'fileId';
+    return obj[key] ?? obj.fileId ?? obj.zlFileId;
+  }
+
+  /**
+   * 读取兼容后的拖拽项主键（优先 fieldMap.dndKey，依次回退 ahKey / zlKey）。
+   */
+  static getDndKey(obj?: Record<string, any> | null): string | undefined {
+    if (!obj) return undefined;
+    const key = this.getFieldMap().dndKey || 'ahKey';
+    return obj[key] ?? obj.ahKey ?? obj.zlKey;
   }
 
   /**

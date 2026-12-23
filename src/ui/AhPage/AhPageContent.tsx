@@ -13,6 +13,7 @@ import { SortOrder } from 'antd/es/table/interface';
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import LightFilter from '../LightFilter';
 import SearchContent from '../utils/SearchContent';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import { IAhPageContentProps } from '../ahAntdTypes';
 import AhProTable from '../AhProTable/AhProTable';
 import {
@@ -114,8 +115,11 @@ const AhPageContent = <T, F extends IBaseFilter>({
 }: IAhPageContentProps<T, F>) => {
   const formRef = useRef<ProFormInstance>(undefined);
 
-  /** div 布局默认走新版「视图栏 + 左右两栏」；显式 searchCollapsible 保留旧版展开收起 */
-  const useNewLayout = searchLayout === 'div' && searchCollapsible !== true;
+  const effectiveSearchCollapsible =
+    searchCollapsible ?? AhAntdConfig.getTableConfig().searchCollapsible;
+
+  /** div 布局默认走新版「视图栏 + 左右两栏」；显式或全局 searchCollapsible 保留旧版展开收起 */
+  const useNewLayout = searchLayout === 'div' && effectiveSearchCollapsible !== true;
   // 视图为显式开启：传了 filterViews，或使用声明式 filterFields；其余 div 页面保持无视图栏
   const viewsApi = useFilterViews(filterViews, !!filterFields?.length);
   const initialViewParams = viewsApi.enabled ? viewsApi.activeView?.params : undefined;
@@ -835,7 +839,7 @@ const AhPageContent = <T, F extends IBaseFilter>({
             )}
           </div>
         }
-        showExpand={searchCollapsible ?? searchLayout === 'div'}
+        showExpand={effectiveSearchCollapsible ?? searchLayout === 'div'}
         {...searchContentProps}
       />
     );

@@ -5,17 +5,23 @@ import { buildFileType, isImageFile } from '../FileBox/utils';
 import AhAntdConfig from '../utils/AhAntdConfig';
 import AhImageRender from '../AhImageRender';
 
+export type ICompatFileObjVoBase = Partial<IFileObjVoBase> & {
+  fileId?: string;
+  zlFileId?: string;
+  [key: string]: any;
+};
+
 export interface AhFilePreviewProps {
   /** 文件ID列表 */
   fileIds?: string[];
   /** 文件对象列表 */
-  fileList?: IFileObjVoBase[];
+  fileList?: ICompatFileObjVoBase[];
   /** 预览宽度 */
   width?: number;
   /** 预览高度 */
   height?: number;
   /** 自定义请求方法,用于获取文件信息 */
-  request?: (fileIds: string[]) => Promise<IFileObjVoBase[]>;
+  request?: (fileIds: string[]) => Promise<ICompatFileObjVoBase[]>;
   /** 自定义样式 */
   style?: React.CSSProperties;
 }
@@ -29,25 +35,26 @@ const getFileType = (suffix?: string) => {
   return 'other';
 };
 
-async function defaultBatchRequest(fileIds: string[]): Promise<IFileObjVoBase[]> {
+async function defaultBatchRequest(fileIds: string[]): Promise<ICompatFileObjVoBase[]> {
   const uploadConfig = AhAntdConfig.getUploadConfig();
   if (!uploadConfig.getSignUrlByFileId) {
     console.error('无效的配置信息，请补充getSignUrlByFileId');
     return [];
   }
-  const result: IFileObjVoBase[] = [];
+  const fieldKey = AhAntdConfig.getFieldMap().fileId || 'fileId';
+  const result: ICompatFileObjVoBase[] = [];
   for (const id of fileIds) {
     try {
       const url = await uploadConfig.getSignUrlByFileId(id);
-      result.push({ fileId: id, previewUrl: url } as IFileObjVoBase);
+      result.push({ fileId: id, [fieldKey]: id, previewUrl: url });
     } catch {
-      result.push({ fileId: id } as IFileObjVoBase);
+      result.push({ fileId: id, [fieldKey]: id });
     }
   }
   return result;
 }
 
-function needFetchUrl(file: IFileObjVoBase) {
+function needFetchUrl(file: ICompatFileObjVoBase) {
   return !file.previewUrl;
 }
 
@@ -59,9 +66,9 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
   request,
   style
 }) => {
-  const [fileList, setFileList] = useState<IFileObjVoBase[]>(propFileList || []);
+  const [fileList, setFileList] = useState<ICompatFileObjVoBase[]>(propFileList || []);
   const [loading, setLoading] = useState(false);
-  const [previewFile, setPreviewFile] = useState<IFileObjVoBase | null>(null);
+  const [previewFile, setPreviewFile] = useState<ICompatFileObjVoBase | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
@@ -72,12 +79,13 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
       if (needFetch.length > 0) {
         setLoading(true);
         const fetch = request || defaultBatchRequest;
-        fetch(needFetch.map(f => f.fileId!))
+        fetch(needFetch.map(f => AhAntdConfig.getFileId(f)!))
           .then(res => {
             // 合并已有fileList和新获取的url
             const merged = propFileList.map(f => {
               if (needFetchUrl(f)) {
-                const found = res.find(r => r.fileId === f.fileId);
+                const fId = AhAntdConfig.getFileId(f);
+                const found = res.find(r => AhAntdConfig.getFileId(r) === fId);
                 return found ? { ...f, ...found } : f;
               }
               return f;
@@ -97,7 +105,7 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
     }
   }, [fileIds, propFileList, request]);
 
-  const handlePreview = (file: IFileObjVoBase) => {
+  const handlePreview = (file: ICompatFileObjVoBase) => {
     console.log('点击的文件', file);
     setPreviewFile(file);
     setModalOpen(true);
@@ -107,10 +115,11 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
     if (!previewFile) return null;
     const type = getFileType(previewFile.suffix);
     const url = previewFile.previewUrl || previewFile.url;
+    const previewFileId = AhAntdConfig.getFileId(previewFile);
     if (type === 'image') {
       return (
         <AhImageRender
-          fileId={previewFile.fileId}
+          fileId={previewFileId}
           cosKey={previewFile.cosKey}
           width={width}
           height={height}
@@ -131,7 +140,7 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
         }}
       >
         <div style={{ fontSize: 32 }}>{buildFileType(previewFile?.suffix || 'pdf')}</div>
-        <div style={{ margin: 8 }}>{previewFile.fileName || previewFile.fileId}</div>
+        <div style={{ margin: 8 }}>{previewFile.fileName || previewFileId}</div>
         <Button disabled={false} type="link" href={url} target="_blank" download>
           下载
         </Button>
@@ -149,22 +158,25 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
 
   return (
     <div style={{ ...style }}>
-      {fileList.map(file => (
-        <span
-          key={file.fileId}
-          style={{
-            color: '#1677ff',
-            fontWeight: 600,
-            cursor: 'pointer',
-            marginRight: 16,
-            textDecoration: 'underline',
-            fontSize: 16
-          }}
-          onClick={() => handlePreview(file)}
-        >
-          {file.fileName || file.fileId}
-        </span>
-      ))}
+      {fileList.map((file, idx) => {
+        const fid = AhAntdConfig.getFileId(file);
+        return (
+          <span
+            key={fid || idx}
+            style={{
+              color: '#1677ff',
+              fontWeight: 600,
+              cursor: 'pointer',
+              marginRight: 16,
+              textDecoration: 'underline',
+              fontSize: 16
+            }}
+            onClick={() => handlePreview(file)}
+          >
+            {file.fileName || fid}
+          </span>
+        );
+      })}
       <Modal
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
@@ -172,7 +184,7 @@ const AhFilePreview: React.FC<AhFilePreviewProps> = ({
         width={width + 40}
         styles={{ body: { textAlign: 'center' } }}
         destroyOnHidden
-        title={previewFile?.fileName || previewFile?.fileId}
+        title={previewFile?.fileName || AhAntdConfig.getFileId(previewFile)}
       >
         {renderPreview()}
       </Modal>

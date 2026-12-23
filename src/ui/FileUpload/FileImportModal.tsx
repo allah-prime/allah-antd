@@ -3,7 +3,7 @@ import { FileUpload2Fun, fileUpload2Usage } from '@allahjs/utils';
 import type { IAsyncTaskScheduleVo } from '@allahjs/utils';
 import { Button, Progress, Typography } from 'antd';
 import React, { useRef, useState } from 'react';
-import useScheduleRequest from '../hooks/useScheduleRequest';
+import useScheduleRequest, { type ICompatAsyncTaskScheduleVo } from '../hooks/useScheduleRequest';
 import FileUpload from './FileUpload';
 import { ButtonType } from 'antd/lib/button/buttonHelpers';
 import type { IUploadProps } from '../../types';
@@ -12,7 +12,7 @@ export type IFileImportModalProps = {
   /**
    * 文件上传完成后的回调
    */
-  importReq: (fileId: string) => Promise<IAsyncTaskScheduleVo>;
+  importReq: (fileId: string) => Promise<ICompatAsyncTaskScheduleVo>;
   /**
    * 导入的按钮名称
    */
@@ -72,7 +72,7 @@ const FileImportModal: React.FC<IFileImportModalProps> = ({
     const files = await uploadRef.current?.startUpload();
     setBatch(files![0].dbFileId || '');
     // 得到上传文件的cosKey
-    const res: IAsyncTaskScheduleVo = await importReq(files![0].dbFileId || '');
+    const res: ICompatAsyncTaskScheduleVo = await importReq(files![0].dbFileId || '');
     scheduleRequest.run(res.redisKey);
   };
 

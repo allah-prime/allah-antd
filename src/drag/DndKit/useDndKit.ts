@@ -4,11 +4,12 @@ import type { DragEndEvent, DragOverEvent } from '@dnd-kit/core/dist/types';
 import { arrayMove } from '@dnd-kit/sortable';
 import { useState } from 'react';
 import { coordinateGetter as multipleContainersCoordinateGetter } from './multipleContainersKeyboardCoordinates';
+import AhAntdConfig from '../../ui/utils/AhAntdConfig';
 
 /**
  * 被拖拽的元素
  */
-export type IDndKitItem<T> = T & { ahKey: string; dropAnimation?: boolean };
+export type IDndKitItem<T> = T & { ahKey?: string; zlKey?: string; dropAnimation?: boolean };
 
 /**
  * 数据的主键必须有id
@@ -46,7 +47,7 @@ function useDndKit<T = any>({
       return 'B';
     }
     // 检查A里面有没有
-    const index = collectionB.findIndex(item => item!.ahKey === id);
+    const index = collectionB.findIndex(item => AhAntdConfig.getDndKey(item as any) === id);
     if (index > -1) {
       return 'B';
     }
@@ -63,7 +64,7 @@ function useDndKit<T = any>({
     const overId = over?.id;
     printLog(`${active.id}被拖拽到${overId}上`);
     // 如果我在我自己上面移动，就不管了
-    if (overId === activeItem?.ahKey) {
+    if (overId === AhAntdConfig.getDndKey(activeItem as any)) {
       printLog('overId等于activeItem.name');
       return;
     }
@@ -86,8 +87,10 @@ function useDndKit<T = any>({
       printLog('不是同一个容器，更新数据');
       const activeItems = collectionA;
       const overItems = collectionB;
-      const overIndex = overItems.findIndex(item => item!.ahKey === overId);
-      const activeIndex = activeItems.findIndex(item => item!.ahKey === active.id);
+      const overIndex = overItems.findIndex(item => AhAntdConfig.getDndKey(item as any) === overId);
+      const activeIndex = activeItems.findIndex(
+        item => AhAntdConfig.getDndKey(item as any) === active.id
+      );
       // active.rect.current.translated 是一个对象，它表示拖拽元素当前的位置。
       // active.rect.current.translated.top 表示拖拽元素顶部的位置。
       // over.rect.top 和 over.rect.height 分别表示目标元素的顶部位置和高度。在这段代码中，它们被用来判断拖拽元素是否在目标元素的下方。
@@ -108,10 +111,13 @@ function useDndKit<T = any>({
         `从容器${activeContainer}的位置${activeIndex}移动到容器${overContainer}的位置${newIndex}`
       );
       // 里面没有这个元素，才存起来
-      const findIndex = overItems.findIndex(item => item!.ahKey === activeItem!.ahKey);
+      const activeDndKey = AhAntdConfig.getDndKey(activeItem as any);
+      const findIndex = overItems.findIndex(
+        item => AhAntdConfig.getDndKey(item as any) === activeDndKey
+      );
       printLog(['findIndex', findIndex]);
       if (findIndex === -1) {
-        printLog(`${overContainer}一个新移入的元素${activeItem!.ahKey}`);
+        printLog(`${overContainer}一个新移入的元素${activeDndKey}`);
         // 这个元素要存起来
         overItems.splice(newIndex, 0, activeItem!);
         // 更新数据
@@ -157,9 +163,13 @@ function useDndKit<T = any>({
     } else if (activeContainer === 'B' && overContainer === 'B' && overId !== 'B') {
       // B容器内的元素自己移动 - 同时B元素移动到B元素上面也相当于无效移动
       // 获取移入前的索引
-      const activeIndex = collectionBBackup.findIndex(item => item!.ahKey === active.id);
+      const activeIndex = collectionBBackup.findIndex(
+        item => AhAntdConfig.getDndKey(item as any) === active.id
+      );
       // 获取移入后的索引
-      const overIndex = collectionB.findIndex(item => item!.ahKey === overId);
+      const overIndex = collectionB.findIndex(
+        item => AhAntdConfig.getDndKey(item as any) === overId
+      );
       // 如果两个索引不一致的话，就移入数据
       if (activeIndex !== overIndex) {
         // 给移入的容器更新下数据
@@ -170,7 +180,10 @@ function useDndKit<T = any>({
     } else if (overContainer === 'A' && activeContainer === overContainer) {
       // 从A移出来，然后又移动到A，需要把B中的数据删了，因为B中的数据已经被移动到A中了
       const overList = collectionB;
-      const overIndex = overList.findIndex(item => item!.ahKey === activeItem?.ahKey);
+      const activeDndKey = AhAntdConfig.getDndKey(activeItem as any);
+      const overIndex = overList.findIndex(
+        item => AhAntdConfig.getDndKey(item as any) === activeDndKey
+      );
       if (overIndex !== -1) {
         overList.splice(overIndex, 1);
         setCollectionB(overList);
@@ -186,7 +199,9 @@ function useDndKit<T = any>({
     // 如果是容器B的话，就不生成新的了
     if (collection === 'A') {
       // 从A里面找到数据
-      const activeAItem = collectionA.find(item => item!.ahKey === active.id);
+      const activeAItem = collectionA.find(
+        item => AhAntdConfig.getDndKey(item as any) === active.id
+      );
       // 基于当前的拖拽元素，生成一个新的元素
       const newItem = buildNewItem(activeAItem!);
       // A拖出来的话，不显示动画
@@ -196,7 +211,9 @@ function useDndKit<T = any>({
     } else {
       // 备份下B
       setCollectionBBackup([...collectionB]);
-      const newItem = collectionB.findIndex(item => item?.ahKey === active.id);
+      const newItem = collectionB.findIndex(
+        item => AhAntdConfig.getDndKey(item as any) === active.id
+      );
       // b的话，显示动画
       setActiveItem({ ...collectionB[newItem], dropAnimation: true });
     }

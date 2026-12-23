@@ -9,7 +9,7 @@ import { ProFormColumnsType } from '@ant-design/pro-components';
  * 是否显示选项
  * @param item
  */
-export const showOpt = (item: IAhSysDefinedAttributes): boolean => {
+export const showOpt = (item: Partial<IAhSysDefinedAttributes> & Record<string, any>): boolean => {
   if (item.dicGroupKey) {
     return false;
   }
@@ -45,12 +45,12 @@ export type IBuildFormList = ProFormColumnsType & {
  * @param prefix id的前缀
  */
 export const buildFormList = (
-  formList: IAhSysDefinedAttributes[],
-  value: IDefSysDefinedAttributes<string>[] = [],
+  formList: (Partial<IAhSysDefinedAttributes> & Record<string, any>)[],
+  value: (Partial<IDefSysDefinedAttributes<string>> & Record<string, any>)[] = [],
   deleteClick?: (id: string) => void,
   prefix?: string
 ): IBuildFormList[] =>
-  formList.map(item => {
+  formList.map((item: any) => {
     // @ts-ignore
     const obj = value.find(v => v.attId === item.id);
     if (prefix && !item.id.startsWith(prefix)) {

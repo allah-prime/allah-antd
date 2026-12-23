@@ -4,23 +4,29 @@ import { useEffect, useState } from 'react';
 import AhAntdConfig from '../utils/AhAntdConfig';
 import type { IUseScheduleRequestReq } from './interface';
 
+export type ICompatAsyncTaskScheduleVo<T = any> = Omit<IAsyncTaskScheduleVo<T>, 'fileId'> & {
+  fileId?: string;
+  zlFileId?: string;
+  [key: string]: any;
+};
+
 type IParams = {
   /**
    * 获取同步进度信息 如果不指定的话，会使用全局的配置
    * @param key 同步进度的key
    * @returns
    */
-  asyncTaskSchedule?: (key: string) => Promise<IAsyncTaskScheduleVo>;
+  asyncTaskSchedule?: (key: string) => Promise<ICompatAsyncTaskScheduleVo>;
   /**
    * 进度信息更新回调
    * @param data 进度信息
    */
-  onChange?: (data: IAsyncTaskScheduleVo) => void;
+  onChange?: (data: ICompatAsyncTaskScheduleVo) => void;
   /**
    * 调用接口获取进度信息
    * @param key 同步进度的key
    */
-  request?: () => Promise<IAsyncTaskScheduleVo>;
+  request?: () => Promise<ICompatAsyncTaskScheduleVo>;
 };
 
 /**
@@ -88,7 +94,7 @@ function useScheduleRequest({
         setImportLoading(false);
         data.statusText = `${data.statusText}-${data.errorMessage}！`;
       }
-      setPollingProgress(data);
+      setPollingProgress(data as IAsyncTaskScheduleVo);
     }
   });
 
@@ -145,7 +151,7 @@ function useScheduleRequest({
     } as IAsyncTaskScheduleVo;
     if (!key && request) {
       data = await request();
-      setPollingProgress(data);
+      setPollingProgress(data as IAsyncTaskScheduleVo);
     }
     setReqCount(0);
     setImportLoading(true);
