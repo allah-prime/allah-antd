@@ -1,14 +1,9 @@
-import type { IAsyncTaskScheduleVo } from '@allahjs/utils';
 import { useRequest } from 'ahooks';
 import { useEffect, useState } from 'react';
 import AhAntdConfig from '../utils/AhAntdConfig';
-import type { IUseScheduleRequestReq } from './interface';
+import type { ICompatAsyncTaskScheduleVo, IUseScheduleRequestReq } from './interface';
 
-export type ICompatAsyncTaskScheduleVo<T = any> = Omit<IAsyncTaskScheduleVo<T>, 'fileId'> & {
-  fileId?: string;
-  zlFileId?: string;
-  [key: string]: any;
-};
+export type { ICompatAsyncTaskScheduleVo };
 
 type IParams = {
   /**
@@ -47,9 +42,9 @@ function useScheduleRequest({
   // 批次
   const [batch, setBatch] = useState('未创建');
   // 轮训进度
-  const [pollingProgress, setPollingProgress] = useState<IAsyncTaskScheduleVo>({
+  const [pollingProgress, setPollingProgress] = useState<ICompatAsyncTaskScheduleVo>({
     status: 0
-  } as IAsyncTaskScheduleVo);
+  } as ICompatAsyncTaskScheduleVo);
 
   if (!asyncTaskSchedule && AhAntdConfig.getCommReq().asyncTaskSchedule) {
     asyncTaskSchedule = AhAntdConfig.getCommReq().asyncTaskSchedule;
@@ -94,7 +89,7 @@ function useScheduleRequest({
         setImportLoading(false);
         data.statusText = `${data.statusText}-${data.errorMessage}！`;
       }
-      setPollingProgress(data as IAsyncTaskScheduleVo);
+      setPollingProgress(data);
     }
   });
 
@@ -111,7 +106,7 @@ function useScheduleRequest({
       type: 1,
       count: 0,
       current: 0
-    } as IAsyncTaskScheduleVo);
+    } as ICompatAsyncTaskScheduleVo);
   };
 
   // 重启
@@ -140,7 +135,7 @@ function useScheduleRequest({
    * @param key 缓存的key
    */
   const start = async (key?: string) => {
-    let data: IAsyncTaskScheduleVo = {
+    let data: ICompatAsyncTaskScheduleVo = {
       status: 0,
       redisKey: key,
       statusText: '未创建',
@@ -148,10 +143,10 @@ function useScheduleRequest({
       type: 1,
       count: 0,
       current: 0
-    } as IAsyncTaskScheduleVo;
+    } as ICompatAsyncTaskScheduleVo;
     if (!key && request) {
       data = await request();
-      setPollingProgress(data as IAsyncTaskScheduleVo);
+      setPollingProgress(data);
     }
     setReqCount(0);
     setImportLoading(true);

@@ -278,15 +278,22 @@ export type IReturnProps<T, F> = IUseAhPageConfigProps<F> & {
   data: ITablePage<T>;
 };
 
+export type ICompatAsyncTaskScheduleVo<T = any> = Omit<IAsyncTaskScheduleVo<T>, 'dbFileId'> & {
+  dbFileId?: string;
+  fileId?: string;
+  zlFileId?: string;
+  [key: string]: any;
+};
+
 export type IUseScheduleRequestReq = {
   /**
    * 进度信息
    */
-  pollingProgress: IAsyncTaskScheduleVo;
+  pollingProgress: ICompatAsyncTaskScheduleVo;
   /**
    * 更新进度信息
    */
-  setPollingProgress: (v: IAsyncTaskScheduleVo) => void;
+  setPollingProgress: (v: ICompatAsyncTaskScheduleVo) => void;
   /**
    * 导入的loading
    */
