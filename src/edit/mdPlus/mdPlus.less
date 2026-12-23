@@ -1,0 +1,177 @@
+// md-plus 富渲染卡片样式（严格遵循 Ant Design v6 4px 栅格、400/600 字重与 CSS Token 规范）
+
+.ah-md-plus-card {
+  margin-block: 12px;
+  border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  border-radius: var(--ant-border-radius-lg, 8px);
+  background: var(--ant-color-bg-container);
+  overflow: hidden;
+  font-size: var(--ant-font-size, 14px);
+  font-weight: 400;
+  line-height: 1.5714;
+}
+
+.ah-md-plus-card__header {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ant-color-split);
+  background: var(--ant-color-bg-layout);
+}
+
+.ah-md-plus-card__title {
+  font-size: var(--ant-font-size, 14px);
+  font-weight: 600;
+  color: var(--ant-color-text);
+}
+
+.ah-md-plus-card__meta {
+  font-size: var(--ant-font-size-sm, 12px);
+  color: var(--ant-color-text-secondary);
+}
+
+.ah-md-plus-card__body {
+  position: relative;
+  padding: 16px;
+}
+
+.ah-md-plus-card__footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ant-color-split);
+}
+
+.ah-md-plus-drill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--ant-color-split);
+  background: var(--ant-color-bg-layout);
+}
+
+.ah-md-plus-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius-sm, 4px);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
+  font-size: var(--ant-font-size-sm, 12px);
+  font-weight: 400;
+  line-height: 22px;
+  cursor: pointer;
+  transition:
+    border-color var(--ant-motion-duration-mid, 0.2s) ease,
+    color var(--ant-motion-duration-mid, 0.2s) ease,
+    background-color var(--ant-motion-duration-mid, 0.2s) ease;
+
+  &:hover {
+    border-color: var(--ant-color-primary);
+    color: var(--ant-color-primary);
+  }
+}
+
+.ah-md-plus-chip-btn--primary {
+  border-color: var(--ant-color-primary);
+  color: var(--ant-color-primary);
+  font-weight: 600;
+}
+
+.ah-md-plus-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+
+.ah-md-plus-metric-tile {
+  padding: 12px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius, 6px);
+  background: var(--ant-color-bg-layout);
+  transition: border-color var(--ant-motion-duration-mid, 0.2s) ease;
+}
+
+.ah-md-plus-metric-tile--clickable {
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ant-color-primary);
+  }
+}
+
+.ah-md-plus-metric-value {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ant-color-text);
+}
+
+.ah-md-plus-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 160px;
+  padding: 16px;
+  border-radius: var(--ant-border-radius, 6px);
+  background: var(--ant-color-bg-layout);
+  color: var(--ant-color-text-secondary);
+  font-size: var(--ant-font-size, 14px);
+}
+
+.ah-md-plus-fallback-body {
+  padding: 16px;
+}
+
+.ah-md-plus-code-pre {
+  margin: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+  background: var(--ant-color-bg-layout);
+  color: var(--ant-color-text);
+  font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ah-md-plus-iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.ah-md-plus-svg-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  overflow-x: auto;
+
+  svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.ah-md-plus-required-mark {
+  margin-inline-start: 4px;
+  color: var(--ant-color-error);
+}
+
+.ah-md-plus-qa-wrap {
+  margin-block: 12px 4px;
+}
+
+.ah-md-plus-qa-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--ant-color-text-secondary);
+  font-size: var(--ant-font-size-sm, 12px);
+}

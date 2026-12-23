@@ -49,6 +49,12 @@ group:
 | preview | 只读预览 | `boolean` | `false` |
 | editorOpt | 透传底层编辑器 props | `IATiptapProps & Partial<IANotionProps>` | - |
 
+### md-plus 富文本与 SSE 流式模式
+
+开启 `mdPlus` 后支持 `vis-chart` / `vis`、`ui-card`、`widget-html`、`mermaid`、`infographic`、GFM Callout 与 LaTeX；配合 `streaming` 可实现 SSE 流式逐字灌入（自动只读 + 节流 + 未闭合围栏遮罩 + 顶层块增量 Diff Patch）。默认关闭时对老项目零影响。
+
+<code src="./demo/MdPlusDemo.tsx" ></code>
+
 ### 正常使用
 
 <code src="./demo/demo1.tsx" ></code>

@@ -1,8 +1,13 @@
 import ATiptap, { ANotion } from '@allahjs/tiptap';
-import type { IANotionProps, IATiptapProps } from '@allahjs/tiptap';
-import React, { useEffect, useMemo } from 'react';
+import type { IANotionProps, IATiptapProps, SlashSuggestionItem } from '@allahjs/tiptap';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { IFileObjVoBase } from '@allahjs/utils';
 import { IUseType, AhAntdConfig } from '../../ui';
+import {
+  createMdPlusRenderers,
+  createMdPlusSlashItems,
+  type IMdPlusConfig
+} from '../mdPlus';
 import { fileUpload } from '../utils/fileUpload';
 import type { IUploadProps, IProgressInfo } from '../../types';
 
@@ -66,6 +71,15 @@ export type IAhEditorProps = {
    */
   height?: IATiptapProps['height'];
   /**
+   * 开启 md-plus 复杂渲染模式（默认关闭，未开启时对老项目零影响）。
+   * 传 true 启用全套默认渲染器，或传 IMdPlusConfig 细粒度控制开关与回调。
+   */
+  mdPlus?: boolean | IMdPlusConfig;
+  /**
+   * SSE 流式逐字灌入模式（锁定只读 + 100ms 节流 + 未闭合围栏遮罩 + 增量 Diff Patch）
+   */
+  streaming?: boolean;
+  /**
    * 透传底层编辑器 props。
    * block 模式可传 IANotionProps（extraExtensions / mentionItems / slashItems 等）；
    * 其它模式为 IATiptapProps（含 mentionItems，所有模式均支持 @ 提及）。
@@ -91,6 +105,8 @@ const AhEditor: React.FC<IAhEditorProps> = ({
   mode = 'md',
   style,
   height,
+  mdPlus,
+  streaming = false,
   ...props
 }) => {
   const uploadConfig = AhAntdConfig.getUploadConfig();
@@ -107,11 +123,91 @@ const AhEditor: React.FC<IAhEditorProps> = ({
     imageUploader: customImageUploader,
     fileUploader: customFileUploader,
     height: editorHeight,
+    codeBlockRenderers: userCodeBlockRenderers,
+    slashItems: userSlashItems,
+    enableCallout: userEnableCallout,
+    enableMath: userEnableMath,
     ...restEditorOpt
   } = editorOpt || {};
   const resolvedHeight = editorHeight ?? height;
 
+  const mdPlusEnabled = Boolean(mdPlus);
+  const mdPlusConfig = typeof mdPlus === 'object' ? mdPlus : undefined;
+  const onAskRef = useRef(mdPlusConfig?.onAsk);
+  const onNavigateRef = useRef(mdPlusConfig?.onNavigate);
+  onAskRef.current = mdPlusConfig?.onAsk;
+  onNavigateRef.current = mdPlusConfig?.onNavigate;
+
+  const mdPlusRenderers = useMemo(() => {
+    if (!mdPlusEnabled) {
+      return undefined;
+    }
+    return createMdPlusRenderers({
+      ...mdPlusConfig,
+      onAsk: (question) => onAskRef.current?.(question),
+      onNavigate: mdPlusConfig?.onNavigate
+        ? (href) => onNavigateRef.current?.(href)
+        : undefined
+    });
+    // 仅在能力开关 / 自定义渲染器 / Monaco 弹窗配置变化时重建，保证流式期间引用稳定
+  }, [
+    mdPlusEnabled,
+    mdPlusConfig?.monacoSourceModal,
+    mdPlusConfig?.customRenderers,
+    mdPlusConfig?.features?.visChart,
+    mdPlusConfig?.features?.uiCard,
+    mdPlusConfig?.features?.widgetHtml,
+    mdPlusConfig?.features?.mermaid,
+    mdPlusConfig?.features?.infographic
+  ]);
+
+  const mergedCodeBlockRenderers = useMemo(() => {
+    if (!mdPlusRenderers && !userCodeBlockRenderers) {
+      return undefined;
+    }
+    return {
+      ...(mdPlusRenderers || {}),
+      ...(userCodeBlockRenderers || {})
+    };
+  }, [mdPlusRenderers, userCodeBlockRenderers]);
+
+  const mergedSlashItems = useMemo(() => {
+    if (!mdPlusEnabled || mdPlusConfig?.enableSlashItems === false) {
+      return userSlashItems;
+    }
+    const presetItems = createMdPlusSlashItems(mdPlusConfig?.features);
+    if (!userSlashItems) {
+      return presetItems;
+    }
+    if (typeof userSlashItems === 'function') {
+      return (editor: Parameters<typeof userSlashItems>[0]): SlashSuggestionItem[] => [
+        ...presetItems,
+        ...userSlashItems(editor)
+      ];
+    }
+    return [...presetItems, ...userSlashItems];
+  }, [
+    mdPlusEnabled,
+    mdPlusConfig?.enableSlashItems,
+    mdPlusConfig?.features?.visChart,
+    mdPlusConfig?.features?.uiCard,
+    mdPlusConfig?.features?.widgetHtml,
+    mdPlusConfig?.features?.mermaid,
+    mdPlusConfig?.features?.callout,
+    userSlashItems
+  ]);
+
+  const resolvedEnableCallout =
+    userEnableCallout ?? (mdPlusEnabled ? mdPlusConfig?.features?.callout !== false : false);
+  const resolvedEnableMath =
+    userEnableMath ?? (mdPlusEnabled ? mdPlusConfig?.features?.math !== false : false);
+
+  const hasCustomUploaders = Boolean(customImageUploader && customFileUploader);
+
   useEffect(() => {
+    if (preview || streaming || hasCustomUploaders) {
+      return;
+    }
     if (typeof props.permission === 'undefined') {
       console.error('富文本编辑器permission参数未配置，文件上传后将默认仅登录后可查看');
     }
@@ -159,6 +255,11 @@ const AhEditor: React.FC<IAhEditorProps> = ({
         onChange={onChange}
         mode={mode}
         editable={!preview}
+        streaming={streaming}
+        codeBlockRenderers={mergedCodeBlockRenderers}
+        slashItems={mergedSlashItems}
+        enableCallout={resolvedEnableCallout}
+        enableMath={resolvedEnableMath}
         imageUploader={imageUploader}
         fileUploader={fileUploader}
         style={style}
@@ -176,6 +277,10 @@ const AhEditor: React.FC<IAhEditorProps> = ({
       imageUploader={imageUploader}
       fileUploader={fileUploader}
       editable={!preview}
+      streaming={streaming}
+      codeBlockRenderers={mergedCodeBlockRenderers}
+      enableCallout={resolvedEnableCallout}
+      enableMath={resolvedEnableMath}
       renderMode={renderMode}
       bordered={props.bordered}
       style={style}

@@ -21,3 +21,13 @@ export { default as AhEditor } from './AhEditor';
 export type { IAhEditorMode, IAhEditorProps, IAhEditorRenderMode } from './AhEditor';
 export { default as AhNotion } from './AhNotion';
 export type { IAhNotionProps } from './AhNotion';
+export {
+  createMdPlusRenderers,
+  createMdPlusSlashItems,
+  exportChartImage,
+  exportRowsToCsv,
+  isApiPath,
+  resolveSafeLink,
+  triggerSafeNavigate
+} from './mdPlus';
+export type { IMdPlusConfig, IMdPlusFeatures } from './mdPlus';
