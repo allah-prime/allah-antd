@@ -77,6 +77,8 @@ export type IAhTableConfig = {
 export type IAhFieldMapConfig = {
   /** 文件唯一标识字段名，默认 'fileId'；旧后端兼容可配 'zlFileId' */
   fileId?: string;
+  /** 数据库文件ID字段名，默认 'dbFileId'；旧后端兼容可配 'zlFileId' */
+  dbFileId?: string;
   /** 拖拽项主键字段名，默认 'ahKey'；旧数据兼容可配 'zlKey' */
   dndKey?: string;
 };
@@ -329,6 +331,15 @@ class AhAntdConfig {
     if (!obj) return undefined;
     const key = this.getFieldMap().fileId || 'fileId';
     return obj[key] ?? obj.fileId ?? obj.zlFileId;
+  }
+
+  /**
+   * 读取兼容后的数据库文件ID（优先 fieldMap.dbFileId，依次回退 dbFileId / zlFileId / fileId）。
+   */
+  static getDbFileId(obj?: Record<string, any> | null): string | undefined {
+    if (!obj) return undefined;
+    const key = this.getFieldMap().dbFileId || 'dbFileId';
+    return obj[key] ?? obj.dbFileId ?? obj.zlFileId ?? obj.fileId;
   }
 
   /**

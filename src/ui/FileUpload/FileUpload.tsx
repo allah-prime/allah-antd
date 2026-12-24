@@ -259,7 +259,8 @@ const FileUpload: React.FC<IUploadProps> = props => {
               // 将File对象转换为FormData格式（最常用的上传格式）
               const formData = new FormData();
               // 添加其他文件元数据到FormData
-              formData.append('dbFileId', file.dbFileId || '');
+              const dbFileIdKey = AhAntdConfig.getFieldMap().dbFileId || 'dbFileId';
+              formData.append(dbFileIdKey, AhAntdConfig.getDbFileId(file as any) || '');
               formData.append('cosKey', file.cosKey || '');
               formData.append('fileName', file.name || '');
               formData.append('fileSize', String(file.size || 0));

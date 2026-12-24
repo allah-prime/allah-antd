@@ -2,6 +2,7 @@ import { IFileObjVo } from '../../types';
 import type { TFileUploadConfig } from '../../types';
 import { cryptoUtils } from '@allahjs/utils';
 import { ahMessage as message } from '../../ui/utils/ahAppMessage';
+import AhAntdConfig from '../../ui/utils/AhAntdConfig';
 import type { IProgressInfo, IUploadProps } from '../../types';
 import { IFileUpload2UsageType } from '@allahjs/utils';
 
@@ -58,7 +59,7 @@ export const fileUpload = async (
     const url = await generateSignUrlReq(newFiles[0]);
     return {
       url,
-      dbFileId: newFiles[0].dbFileId || ''
+      dbFileId: AhAntdConfig.getDbFileId(newFiles[0] as any) || ''
     };
   } catch (e) {
     message.error('文件上传失败，请稍后再试');
