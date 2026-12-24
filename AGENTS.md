@@ -30,6 +30,8 @@ E2E 回归用 Playwright（测试位于 `e2e/`，运行 `pnpm e2e`）：
 - 推送到 `main` 分支后，`.github/workflows/npm-publish.yml` 会自动执行 `semantic-release`：发 npm 包、打 git tag、写 `CHANGELOG.md`、建 GitHub Release。同时 `static.yml` 会自动部署文档到 GitHub Pages。
 - 版本号完全由 commit message 决定（angular 规范）：`fix:` → patch，`feat:` → minor，`BREAKING CHANGE` footer 或 `type!:` → major，其余 type（`chore:`/`docs:` 等）不发版。
 - 因此：**不要手动改 `package.json` 的 `version`**（CI 会覆盖它）、**不要运行 `npm publish` / `pnpm publishNpm`**、**不要手动打 tag 或建 Release**。
+- 即使需求或定版方案中出现 `x.y.z -> x.y+1.0` 等版本表述，也仅代表通过 `feat:` / `fix:` 提交触发 CI 升版，**严禁动手修改 `package.json` 的 `version` 字段**，也**严禁在交付说明中提示用户手动发包**。
+- 跨包联调（如依赖 `@allahjs/tiptap` / `@allahjs/utils` 未发版改动）：本地验证可临时用 `link:../...`，但提交前**严禁保留 `link:` / `file:`**；须先将上游仓推 `main` 等 CI 自动发版后，查线上最新版本号写入 `package.json` 并执行 `pnpm install` 同步 `pnpm-lock.yaml`（CI 启用 `--frozen-lockfile`），再推送本仓 `main`。
 - 发布失败（如 CI 报错）时，先检查 commit message 是否符合规范、CI 日志哪里出错，而不是试图本地发版绕过。
 
 ## Skills 约定
