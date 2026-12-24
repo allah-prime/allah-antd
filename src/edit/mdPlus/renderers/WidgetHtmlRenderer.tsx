@@ -67,7 +67,8 @@ function buildBridgeScript(widgetId: string): string {
 }
 
 function buildSandboxedDocument(rawHtml: string, widgetId: string): string {
-  const trimmed = rawHtml.trim();
+  // 先剥离 HTML 注释（含未闭合），避免注释里的假 <head>/<html> 干扰 CSP 注入与结构判断
+  const trimmed = rawHtml.replace(/<!--[\s\S]*?-->/g, '').replace(/<!--[\s\S]*$/, '').trim();
   const bridge = buildBridgeScript(widgetId);
   const headInjection = `<meta charset="utf-8" />${CSP_META}${BASE_STYLES}`;
 
