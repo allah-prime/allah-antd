@@ -12,8 +12,8 @@ importers:
         specifier: 2.5.0
         version: 2.5.0(@floating-ui/dom@1.8.0)(@tiptap/extension-collaboration@3.30.1(@tiptap/core@3.30.1(@tiptap/pm@3.30.1))(@tiptap/pm@3.30.1)(@tiptap/y-tiptap@3.0.9(prosemirror-model@1.25.12)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(yjs@13.6.33))(@tiptap/extension-text-style@3.30.1(@tiptap/core@3.30.1(@tiptap/pm@3.30.1)))(@tiptap/y-tiptap@3.0.9(prosemirror-model@1.25.12)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(katex@0.16.47)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@allahjs/utils':
-        specifier: 2.0.1
-        version: 2.0.1
+        specifier: ^2.1.0
+        version: 2.1.0
       '@ant-design/icons':
         specifier: 6.3.4
         version: 6.3.4(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -181,8 +181,8 @@ packages:
       katex:
         optional: true
 
-  '@allahjs/utils@2.0.1':
-    resolution: {integrity: sha512-L35kkIaobPFv0Wkaa1SqaDvN7fVavalsAmGhhZYDrJ9nLksworpozdeMf6SW9V1i7cb+K1cyGsFZIH7l8E3QXA==}
+  '@allahjs/utils@2.1.0':
+    resolution: {integrity: sha512-NTuFdh7EC5mWRLwnqJubNECcfGOr+jMFxWACrj0wJyrFewEoXCjY4xwS/HnbPmNKxmHckoio12An58uWlCcM+A==}
     engines: {node: '>=22.0.0'}
 
   '@ant-design/colors@8.0.1':
@@ -9304,7 +9304,7 @@ snapshots:
       - '@types/react'
       - '@types/react-dom'
 
-  '@allahjs/utils@2.0.1':
+  '@allahjs/utils@2.1.0':
     dependencies:
       axios: 1.13.5
       crypto-js: 4.2.0

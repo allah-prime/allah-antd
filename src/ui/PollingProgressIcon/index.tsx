@@ -1,10 +1,10 @@
 import { CheckCircleTwoTone, LoadingOutlined, PlayCircleOutlined } from '@ant-design/icons';
-import type { IAsyncTaskScheduleVo } from '@allahjs/utils';
+import type { ICompatAsyncTaskScheduleVo } from '../hooks/interface';
 import { Popconfirm, Tooltip } from 'antd';
 import React from 'react';
 
 type IProps = {
-  data: IAsyncTaskScheduleVo;
+  data: ICompatAsyncTaskScheduleVo;
   start: () => void;
   tips: string;
   children?: React.ReactNode;

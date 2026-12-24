@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@allahjs/tiptap": "2.5.0",
-    "@allahjs/utils": "2.0.1",
+    "@allahjs/utils": "^2.1.0",
     "@ant-design/icons": "6.3.4",
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/modifiers": "7.0.0",
