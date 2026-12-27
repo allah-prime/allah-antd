@@ -271,6 +271,12 @@ export default () => {
 };
 ```
 
+### 标题紧邻右侧扩展
+
+使用 `titleAfter` 在标题紧邻右侧放置模式切换、状态标签等轻交互，避免在正文顶部额外占一整行空间。`titleExtra` 仍用于标题栏最右侧区域。
+
+<code src="./demo/TitleAfterDemo.tsx"></code>
+
 ## API
 
 ### AhModal
@@ -286,6 +292,7 @@ export default () => {
 | scrollYHeight  | 滚动区域高度     | `number \| string`    | 同 height        |
 | scrollYStyles  | 滚动区域样式     | `React.CSSProperties` | -                |
 | scrollYPadding | 滚动区域内边距   | `number \| string`    | `12px`           |
+| titleAfter     | 紧跟标题右侧区域 | `React.ReactNode`     | -                |
 | titleExtra     | 标题右侧区域     | `React.ReactNode`     | -                |
 
 除了以上属性外，组件还支持所有 antd Modal 的属性。
@@ -296,4 +303,4 @@ export default () => {
 2. `height` 属性会影响整个模态框的高度，而 `scrollYHeight` 只影响滚动区域的高度
 3. 当使用 `rightFooter` 时，模态框底部会自动添加一条分割线
 4. 组件会自动处理模态框的关闭按钮，无需额外配置
-5. 标题区域支持字符串和自定义 React 节点两种方式。标题区的内边距（`12px 16px`）和分隔线（主题 `colorSplit`）由 `styles.header` 统一提供，字符串与节点标题一致；需要自定义时传 `styles.header` 覆盖即可，不必在标题节点里自己包外壳。`titleExtra` 对两种标题都生效
+5. 标题区域支持字符串和自定义 React 节点两种方式。标题区的内边距（`12px 16px`）和分隔线（主题 `colorSplit`）由 `styles.header` 统一提供，字符串与节点标题一致；需要自定义时传 `styles.header` 覆盖即可，不必在标题节点里自己包外壳。`titleAfter` 与 `titleExtra` 对两种标题都生效，内部默认重置为字重 `400`，避免标题字重穿透到切换控件或标签。

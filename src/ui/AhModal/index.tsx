@@ -24,8 +24,12 @@ export type IAhModalProps = {
   scrollYStyles?: React.CSSProperties;
   /** 滚动区域内边距 @default 12 */
   scrollYPadding?: number | string;
+  /** 紧跟标题右侧的区域（如模式切换、状态标签） */
+  titleAfter?: React.ReactNode;
   /** 标题右侧区域 */
   titleExtra?: React.ReactNode;
+  /** 透传到弹窗可见容器（同时包裹标题栏、正文与底部） */
+  'data-testid'?: string;
 } & ModalProps;
 
 // ─── 工具函数 ───
@@ -116,10 +120,13 @@ const AhModal: React.FC<IAhModalProps> = (props) => {
     scrollYStyles: scrollYStylesProp,
     scrollYPadding = 12,
     title,
+    titleAfter,
     titleExtra,
     styles: stylesProp,
     footer,
     onCancel,
+    modalRender: modalRenderProp,
+    'data-testid': dataTestId,
     ...restModalProps
   } = props;
 
@@ -181,17 +188,36 @@ const AhModal: React.FC<IAhModalProps> = (props) => {
     };
   }, [stylesProp, scrollY, hasHeader, bodyStyle, hasFooter, token.colorSplit]);
 
-  // ─── 标题 ───（有 titleExtra 时左右分布，其余原样输出）
+  // ─── 标题 ───（有 titleAfter / titleExtra 时组合渲染，其余原样输出）
   const titleNode = useMemo(() => {
     if (!title) return null;
-    if (!titleExtra) return title;
+    if (!titleAfter && !titleExtra) return title;
     return (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>{title}</div>
-        <div>{titleExtra}</div>
+      <div
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <div>{title}</div>
+          {titleAfter && (
+            <div
+              className="ah-modal-title-after"
+              style={{ display: 'inline-flex', alignItems: 'center', fontWeight: 400 }}
+            >
+              {titleAfter}
+            </div>
+          )}
+        </div>
+        {titleExtra && (
+          <div
+            className="ah-modal-title-extra"
+            style={{ display: 'inline-flex', alignItems: 'center', fontWeight: 400 }}
+          >
+            {titleExtra}
+          </div>
+        )}
       </div>
     );
-  }, [title, titleExtra]);
+  }, [title, titleAfter, titleExtra]);
 
   // ─── 滚动容器样式 ───
   const wrapperStyle = useMemo<React.CSSProperties>(
@@ -211,6 +237,17 @@ const AhModal: React.FC<IAhModalProps> = (props) => {
     }
     return bodyHeight !== undefined ? { height: bodyHeight } : {};
   }, [scrollY, bodyHeight, scrollBodyHeight, scrollYPadding]);
+
+  // ─── data-testid 透传 ───
+  // antd v6 会把 data-testid 放到 0×0 的 .ant-modal-root 上，导致 Playwright toBeVisible() 误判 hidden；
+  // 通过 modalRender 挂到同时包裹 header / body / footer 的可见容器上
+  const mergedModalRender = useMemo<ModalProps['modalRender']>(() => {
+    if (!dataTestId) return modalRenderProp;
+    return (node) => {
+      const rendered = modalRenderProp ? modalRenderProp(node) : node;
+      return <div data-testid={dataTestId}>{rendered}</div>;
+    };
+  }, [dataTestId, modalRenderProp]);
 
   // ─── 弹窗外层样式 ───
   const modalStyle = useMemo<React.CSSProperties>(
@@ -234,6 +271,7 @@ const AhModal: React.FC<IAhModalProps> = (props) => {
       closable={false}
       footer={footer ?? null}
       onCancel={onCancel}
+      modalRender={mergedModalRender}
       {...restModalProps}
     >
       {closable && (
