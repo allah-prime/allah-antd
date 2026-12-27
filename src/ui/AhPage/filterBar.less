@@ -13,6 +13,9 @@
 
   // 功能名称。分隔线只在后面跟着视图名称时保留
   .ah-view-bar-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 16px;
     font-weight: 600;
     line-height: 22px;
@@ -107,6 +110,52 @@
   display: flex;
   gap: 8px;
   width: 260px;
+}
+
+// 标题旁提示/警告图标触发按钮与弹层正文
+.ah-title-tip-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 0.2s, transform 0.15s;
+
+  &-warning {
+    color: var(--ant-color-warning, #faad14);
+
+    &:hover {
+      background: var(--ant-color-warning-bg, #fffbe6);
+    }
+  }
+
+  &-info {
+    color: var(--ant-color-info, #1677ff);
+
+    &:hover {
+      background: var(--ant-color-info-bg, #e6f4ff);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ant-color-primary, #1677ff);
+    outline-offset: 1px;
+  }
+}
+
+.ah-title-tip-content {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 // 新版头部：上下内边距对称，内容在条带内垂直居中

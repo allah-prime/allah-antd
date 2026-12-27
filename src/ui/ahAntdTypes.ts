@@ -98,6 +98,36 @@ export type IAhFilterView = {
   params: Record<string, unknown>;
 };
 
+/** 标题旁提示/警告图标配置 */
+export type IAhPageTitleTip = {
+  /** 弹层标题，不传时按 type 默认「注意事项」或「功能说明」 */
+  title?: React.ReactNode;
+  /** 弹层提示正文 */
+  content: React.ReactNode;
+  /** 图标类型：warning 黄色警告图标（默认） / info 蓝色信息图标 */
+  type?: 'warning' | 'info';
+  /** 触发方式，默认 click */
+  trigger?: 'click' | 'hover';
+  /** 自定义图标 */
+  icon?: React.ReactNode;
+  /** 弹层正文最大宽度（px），默认 360 */
+  maxWidth?: number;
+  /** 弹层位置，默认 bottomLeft */
+  placement?:
+    | 'top'
+    | 'left'
+    | 'right'
+    | 'bottom'
+    | 'topLeft'
+    | 'topRight'
+    | 'bottomLeft'
+    | 'bottomRight'
+    | 'leftTop'
+    | 'leftBottom'
+    | 'rightTop'
+    | 'rightBottom';
+};
+
 export type IAhFilterViewsConfig = {
   /** 本地存储 key 后缀，默认取 location.pathname */
   storageKey?: string;
@@ -312,6 +342,11 @@ export type IAhPageContentProps<T, F> = IUseAhPageConfigProps<T> & {
    * 功能名称（div 新布局）：显示在视图栏最左侧、视图名称的左边
    */
   title?: React.ReactNode;
+  /**
+   * 标题右侧的可点击提示/警告图标（div 新布局）：
+   * 传入字符串/节点时默认渲染黄色警告图标，点击弹出 Popover；传入对象可配置 type / title / trigger / maxWidth
+   */
+  titleTip?: React.ReactNode | IAhPageTitleTip;
   /**
    * 功能解释（div 新布局）：显示在视图栏右侧
    */

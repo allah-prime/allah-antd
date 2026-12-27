@@ -113,11 +113,12 @@ export {
 } from './utils/AhReactUtils';
 export {
     type ISearchContentProps, type IAhCardListPageFunc, type IAhCardListPageProps,
-    type IAhPageContentFunc, type IAhPageContentProps,
+    type IAhPageContentFunc, type IAhPageContentProps, type IAhPageTitleTip,
     type IAhFilterField, type IAhSortField, type IAhFilterView, type IAhFilterViewsConfig
 } from './ahAntdTypes';
 export { default as AhCardListPage } from './AhPage/AhCardListPage';
 export { default as AhPageContent } from './AhPage/AhPageContent';
+export { default as AhTitleTip, type IAhTitleTipProps } from './AhPage/AhTitleTip';
 export {
     createFilterItem,
     pickEffectiveParams,

@@ -2,7 +2,8 @@ import { CheckOutlined, DeleteOutlined, DownOutlined, EditOutlined } from '@ant-
 import { Button, Input, Popover } from 'antd';
 import { ahMessage as message } from '../utils/ahAppMessage';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { IAhFilterView, IAhFilterViewsConfig } from '../ahAntdTypes';
+import type { IAhFilterView, IAhFilterViewsConfig, IAhPageTitleTip } from '../ahAntdTypes';
+import AhTitleTip from './AhTitleTip';
 import './filterBar.less';
 
 const STORAGE_PREFIX = 'ah-page-views:';
@@ -270,6 +271,8 @@ const AhFilterViewBar = ({
 type IAhFilterHeaderBarProps = {
   /** 功能名称，显示在视图名称左侧 */
   title?: ReactNode;
+  /** 标题右侧的可点击提示/警告图标 */
+  titleTip?: ReactNode | IAhPageTitleTip;
   /** 功能解释，显示在视图栏右侧 */
   description?: ReactNode;
   /** 自定义右侧渲染，位于描述之后 */
@@ -279,13 +282,18 @@ type IAhFilterHeaderBarProps = {
 };
 
 /**
- * 头部顶栏：[功能名称][视图控件 ...] ……… [功能描述][自定义右侧]
+ * 头部顶栏：[功能名称][提示图标][视图控件 ...] ……… [功能描述][自定义右侧]
  */
-export const AhFilterHeaderBar = ({ title, description, rightRender, children }: IAhFilterHeaderBarProps) => {
+export const AhFilterHeaderBar = ({ title, titleTip, description, rightRender, children }: IAhFilterHeaderBarProps) => {
   const right = rightRender?.();
   return (
     <div className="ah-view-bar">
-      {title && <div className="ah-view-bar-title">{title}</div>}
+      {(title || titleTip) && (
+        <div className="ah-view-bar-title">
+          {title && <span>{title}</span>}
+          {titleTip ? <AhTitleTip tip={titleTip} /> : null}
+        </div>
+      )}
       {children}
       {(description || right) && (
         <div className="ah-view-bar-aside">

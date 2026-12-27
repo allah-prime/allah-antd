@@ -110,6 +110,7 @@ const AhPageContent = <T, F extends IBaseFilter>({
   filterFields,
   filterViews,
   title,
+  titleTip,
   description,
   headerRightRender
 }: IAhPageContentProps<T, F>) => {
@@ -747,13 +748,19 @@ const AhPageContent = <T, F extends IBaseFilter>({
     const showHeader =
       viewsApi.enabled ||
       !!title ||
+      !!titleTip ||
       !!description ||
       !!headerRightRender ||
       (leftEmpty && !!(keywordNode || sortNode || submitNode));
     return (
       <div className="ah-filter-header ah-page-header-search">
         {showHeader && (
-          <AhFilterHeaderBar title={title} description={description} rightRender={foldedRight}>
+          <AhFilterHeaderBar
+            title={title}
+            titleTip={titleTip}
+            description={description}
+            rightRender={foldedRight}
+          >
             {viewsApi.enabled && (
               <AhFilterViewBar
                 views={viewsApi.views}
