@@ -14,7 +14,7 @@ export type { MonacoLoaderConfig } from './configMonaco';
 // 语言配置
 export {
   cssConfig, getLanguageConfig, htmlConfig, javascriptConfig, jsonConfig, languageConfigs,
-  mysqlConfig, textConfig, typescriptConfig, yamlConfig
+  markdownConfig, mysqlConfig, textConfig, typescriptConfig, yamlConfig
 } from './lgConfig';
 export type { LanguageConfig } from './lgConfig';
 

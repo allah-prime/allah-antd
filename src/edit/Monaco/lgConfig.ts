@@ -206,11 +206,33 @@ settings:
   }
 };
 
+// Markdown 语言配置
+export const markdownConfig: LanguageConfig = {
+  id: 'markdown',
+  name: 'Markdown',
+  theme: 'vs-light',
+  defaultValue: '',
+  options: {
+    wordWrap: 'on',
+    formatOnType: false,
+    formatOnPaste: false,
+    lineNumbers: 'on',
+    fontSize: 13,
+    tabSize: 2,
+    quickSuggestions: false,
+    unicodeHighlight: {
+      ambiguousCharacters: false,
+      invisibleCharacters: false
+    }
+  }
+};
+
 // 语言配置映射
 export const languageConfigs: Record<string, LanguageConfig> = {
   mysql: mysqlConfig,
   json: jsonConfig,
   text: textConfig,
+  markdown: markdownConfig,
   javascript: javascriptConfig,
   typescript: typescriptConfig,
   html: htmlConfig,

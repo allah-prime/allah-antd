@@ -1,8 +1,12 @@
 import ATiptap, { ANotion } from '@allahjs/tiptap';
 import type { IANotionProps, IATiptapProps, SlashSuggestionItem } from '@allahjs/tiptap';
-import React, { useEffect, useMemo, useRef } from 'react';
+import { useDebounce } from 'ahooks';
+import { Segmented } from 'antd';
+import classNames from 'classnames';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { IFileObjVoBase } from '@allahjs/utils';
 import { IUseType, AhAntdConfig } from '../../ui';
+import MonacoEditor, { type IMonacoEditorProps } from '../Monaco/MonacoEditor';
 import {
   createMdPlusRenderers,
   createMdPlusSlashItems,
@@ -10,6 +14,7 @@ import {
 } from '../mdPlus';
 import { fileUpload } from '../utils/fileUpload';
 import type { IUploadProps, IProgressInfo } from '../../types';
+import './index.less';
 
 type IATiptapRenderMode = NonNullable<IATiptapProps['renderMode']>;
 
@@ -18,6 +23,24 @@ export type IAhEditorRenderMode = IATiptapRenderMode | 'block';
 
 /** 回传 / 赋值的数据格式 */
 export type IAhEditorMode = NonNullable<IATiptapProps['mode']>;
+
+/** 编辑器视图模式：富文本 / 纯文本源码 / 分栏（左源码右预览）/ 只读预览 */
+export type IAhEditorEditMode = 'rich' | 'source' | 'split' | 'preview';
+
+const DEFAULT_SOURCE_MODES: IAhEditorEditMode[] = ['rich', 'source', 'preview'];
+
+const EDIT_MODE_LABELS: Record<IAhEditorEditMode, string> = {
+  rich: '富文本',
+  source: '源码',
+  split: '分栏',
+  preview: '预览'
+};
+
+const EDIT_MODE_TIPS: Partial<Record<IAhEditorEditMode, string>> = {
+  source: '纯文本 Markdown 源码，完整保留代码块、表格与 md-plus 语法',
+  split: '左侧纯文本源码，右侧实时防抖预览（不改写原始源码）',
+  preview: '只读预览（不改写原始源码）'
+};
 
 export type IAhEditorProps = {
   /**
@@ -80,6 +103,30 @@ export type IAhEditorProps = {
    */
   streaming?: boolean;
   /**
+   * 是否允许切换到纯文本源码 / 分栏 / 只读预览模式。
+   * - `true`：显示 `['rich', 'source', 'preview']` 切换栏
+   * - 传入数组：按指定顺序展示可用视图模式
+   * - 默认关闭，对老调用方零影响
+   */
+  allowSourceMode?: boolean | IAhEditorEditMode[];
+  /**
+   * 受控视图模式。仅传 `editMode="source"` 且未开启 `allowSourceMode` 时直接渲染纯源码编辑器，不显示切换栏。
+   */
+  editMode?: IAhEditorEditMode;
+  /**
+   * 非受控初始视图模式
+   * @default 'rich'
+   */
+  defaultEditMode?: IAhEditorEditMode;
+  /**
+   * 视图模式变化回调
+   */
+  onEditModeChange?: (editMode: IAhEditorEditMode) => void;
+  /**
+   * 源码模式透传给 MonacoEditor 的配置
+   */
+  sourceEditorOpt?: Partial<IMonacoEditorProps>;
+  /**
    * 透传底层编辑器 props。
    * block 模式可传 IANotionProps（extraExtensions / mentionItems / slashItems 等）；
    * 其它模式为 IATiptapProps（含 mentionItems，所有模式均支持 @ 提及）。
@@ -98,17 +145,32 @@ const resolveRenderMode = (renderMode?: IAhEditorRenderMode): IATiptapRenderMode
   return renderMode;
 };
 
-const AhEditor: React.FC<IAhEditorProps> = ({
-  value,
-  onChange,
-  preview = false,
-  mode = 'md',
-  style,
-  height,
-  mdPlus,
-  streaming = false,
-  ...props
-}) => {
+const AhEditor: React.FC<IAhEditorProps> = (rawProps) => {
+  const {
+    value,
+    onChange,
+    preview = false,
+    mode = 'md',
+    style,
+    height,
+    mdPlus,
+    streaming = false,
+    allowSourceMode,
+    editMode,
+    defaultEditMode = 'rich',
+    onEditModeChange,
+    sourceEditorOpt,
+    ...props
+  } = rawProps;
+  const isValueControlled = Object.prototype.hasOwnProperty.call(rawProps, 'value');
+  const [innerValue, setInnerValue] = useState<any>(value);
+  const [innerEditMode, setInnerEditMode] = useState<IAhEditorEditMode>(defaultEditMode);
+  const richReadyRef = useRef(false);
+  const richUserInteractedRef = useRef(false);
+  const resolvedValue = isValueControlled ? value : innerValue;
+  const stringValue = typeof resolvedValue === 'string' ? resolvedValue : '';
+  const debouncedPreviewValue = useDebounce(stringValue, { wait: 250 });
+
   const uploadConfig = AhAntdConfig.getUploadConfig();
 
   const fileKeyRequest = props.fileKeyRequest || uploadConfig.fileKeyRequest;
@@ -247,45 +309,263 @@ const AhEditor: React.FC<IAhEditorProps> = ({
   const imageUploader = customImageUploader || mediaUploader;
   const fileUploader = customFileUploader || customImageUploader || mediaUploader;
 
-  if (renderMode === 'notion') {
+  const canUseSourceMode = !preview && !streaming && (mode === 'md' || mode === 'html');
+  const availableEditModes = useMemo<IAhEditorEditMode[]>(() => {
+    if (!canUseSourceMode || !allowSourceMode) {
+      return [];
+    }
+    return Array.isArray(allowSourceMode) ? allowSourceMode : DEFAULT_SOURCE_MODES;
+  }, [canUseSourceMode, allowSourceMode]);
+
+  const showModeBar = availableEditModes.length > 0;
+  const rawActiveEditMode: IAhEditorEditMode = editMode ?? innerEditMode;
+  const activeEditMode: IAhEditorEditMode = canUseSourceMode
+    ? showModeBar && !availableEditModes.includes(rawActiveEditMode)
+      ? availableEditModes[0]
+      : rawActiveEditMode
+    : 'rich';
+
+  useEffect(() => {
+    if (activeEditMode === 'rich') {
+      richReadyRef.current = false;
+      richUserInteractedRef.current = false;
+    }
+  }, [activeEditMode]);
+
+  const handleEditModeChange = (nextMode: IAhEditorEditMode) => {
+    if (editMode === undefined) {
+      setInnerEditMode(nextMode);
+    }
+    onEditModeChange?.(nextMode);
+  };
+
+  const emitValueChange = (nextValue: any, editorInstance?: any) => {
+    if (!isValueControlled) {
+      setInnerValue(nextValue);
+    }
+    (onChange as ((v: any, editor?: any) => void) | undefined)?.(nextValue, editorInstance);
+  };
+
+  const handleRichReady = (editorInstance: any) => {
+    richReadyRef.current = true;
+    restEditorOpt.onReady?.(editorInstance);
+  };
+
+  const handleRichChange = (nextValue: any, editorInstance: any) => {
+    // 切换栏开启时，未发生真实用户交互前的初始化/TrailingNode 事务不得回写覆盖原始源码
+    if (showModeBar && !richUserInteractedRef.current) {
+      return;
+    }
+    if (renderMode !== 'notion' && !richReadyRef.current) {
+      return;
+    }
+    if (nextValue === resolvedValue) {
+      return;
+    }
+    emitValueChange(nextValue, editorInstance);
+  };
+
+  const markRichUserInteracted = () => {
+    richUserInteractedRef.current = true;
+  };
+
+  const renderRichEditor = (options?: {
+    overrideValue?: any;
+    overrideEditable?: boolean;
+    omitOnChange?: boolean;
+    overrideHeight?: IATiptapProps['height'];
+    overrideStyle?: IATiptapProps['style'];
+    hideOutline?: boolean;
+    overrideBordered?: boolean;
+  }) => {
+    const targetValue = options?.overrideValue !== undefined ? options.overrideValue : resolvedValue;
+    const targetEditable = options?.overrideEditable ?? !preview;
+    const targetHeight = options?.overrideHeight !== undefined ? options.overrideHeight : resolvedHeight;
+    const targetStyle = options?.overrideStyle !== undefined ? options.overrideStyle : style;
+    const targetBordered = options?.overrideBordered ?? props.bordered;
+    const targetOnChange = options?.omitOnChange ? undefined : handleRichChange;
+
+    if (renderMode === 'notion') {
+      return (
+        <ANotion
+          {...restEditorOpt}
+          {...(options?.hideOutline ? { showOutline: false } : {})}
+          {...(targetBordered !== undefined ? { bordered: targetBordered } : {})}
+          value={targetValue}
+          onChange={targetOnChange}
+          onReady={options?.omitOnChange ? undefined : handleRichReady}
+          mode={mode}
+          editable={targetEditable}
+          streaming={streaming}
+          codeBlockRenderers={mergedCodeBlockRenderers}
+          slashItems={mergedSlashItems}
+          enableCallout={resolvedEnableCallout}
+          enableMath={resolvedEnableMath}
+          imageUploader={imageUploader}
+          fileUploader={fileUploader}
+          style={targetStyle}
+          height={targetHeight}
+        />
+      );
+    }
+
     return (
-      <ANotion
+      <ATiptap
         {...restEditorOpt}
-        value={value}
-        onChange={onChange}
+        {...(options?.hideOutline ? { showOutline: false } : {})}
+        value={targetValue}
+        onChange={targetOnChange}
+        onReady={options?.omitOnChange ? undefined : handleRichReady}
         mode={mode}
-        editable={!preview}
-        streaming={streaming}
-        codeBlockRenderers={mergedCodeBlockRenderers}
-        slashItems={mergedSlashItems}
-        enableCallout={resolvedEnableCallout}
-        enableMath={resolvedEnableMath}
         imageUploader={imageUploader}
         fileUploader={fileUploader}
-        style={style}
-        height={resolvedHeight}
+        editable={targetEditable}
+        streaming={streaming}
+        codeBlockRenderers={mergedCodeBlockRenderers}
+        enableCallout={resolvedEnableCallout}
+        enableMath={resolvedEnableMath}
+        renderMode={renderMode}
+        bordered={targetBordered}
+        style={targetStyle}
+        height={targetHeight}
       />
     );
+  };
+
+  // 零回归快路径：未开启源码切换栏且处于富文本模式时，保持原有 DOM 结构不变
+  if (!showModeBar && activeEditMode === 'rich') {
+    return renderRichEditor();
   }
 
-  return (
-    <ATiptap
-      {...restEditorOpt}
-      value={value}
-      onChange={onChange}
-      mode={mode}
-      imageUploader={imageUploader}
-      fileUploader={fileUploader}
-      editable={!preview}
-      streaming={streaming}
-      codeBlockRenderers={mergedCodeBlockRenderers}
-      enableCallout={resolvedEnableCallout}
-      enableMath={resolvedEnableMath}
-      renderMode={renderMode}
-      bordered={props.bordered}
-      style={style}
-      height={resolvedHeight}
+  const monacoLanguage = mode === 'html' ? 'html' : 'markdown';
+  const hasFixedHeight = resolvedHeight !== undefined && resolvedHeight !== 'auto';
+  const fallbackSourceHeight = sourceEditorOpt?.height ?? 420;
+  const sourceHeight = hasFixedHeight ? '100%' : fallbackSourceHeight;
+  const modeTip =
+    mode === 'html' && (activeEditMode === 'source' || activeEditMode === 'split')
+      ? '纯文本 HTML 源码'
+      : EDIT_MODE_TIPS[activeEditMode];
+
+  const renderSourceEditor = (border: boolean) => (
+    <MonacoEditor
+      {...sourceEditorOpt}
+      language={sourceEditorOpt?.language ?? monacoLanguage}
+      value={stringValue}
+      height={sourceHeight}
+      border={border}
+      options={{
+        formatOnType: false,
+        formatOnPaste: false,
+        wordWrap: 'on',
+        ...sourceEditorOpt?.options
+      }}
+      onChange={(nextValue, event) => {
+        emitValueChange(nextValue ?? '');
+        sourceEditorOpt?.onChange?.(nextValue, event);
+      }}
     />
+  );
+
+  // 仅传 editMode="source" 且无切换栏时，直接渲染纯源码编辑器
+  if (!showModeBar && activeEditMode === 'source') {
+    return renderSourceEditor(sourceEditorOpt?.border ?? props.bordered !== false);
+  }
+
+  const shellStyle: React.CSSProperties = {
+    ...style,
+    ...(hasFixedHeight ? { height: resolvedHeight } : {})
+  };
+
+  return (
+    <div
+      className={classNames('ah-editor-mode-shell', {
+        'ah-editor-mode-shell--bordered': props.bordered !== false
+      })}
+      style={shellStyle}
+    >
+      {showModeBar && (
+        <div
+          className="ah-editor-mode-bar"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Segmented<IAhEditorEditMode>
+            size="small"
+            data-testid="ah-editor-mode-switch"
+            value={activeEditMode}
+            onChange={handleEditModeChange}
+            options={availableEditModes.map((m) => ({
+              label: EDIT_MODE_LABELS[m],
+              value: m
+            }))}
+          />
+          {modeTip && <span className="ah-editor-mode-tip">{modeTip}</span>}
+        </div>
+      )}
+      <div
+        className={classNames('ah-editor-mode-body', {
+          'ah-editor-mode-body--auto': !hasFixedHeight,
+          'ah-editor-mode-body--split': activeEditMode === 'split'
+        })}
+      >
+        {activeEditMode === 'rich' && (
+          <div
+            className="ah-editor-mode-pane ah-editor-mode-pane--full"
+            onPointerDownCapture={markRichUserInteracted}
+            onKeyDownCapture={markRichUserInteracted}
+            onPasteCapture={markRichUserInteracted}
+            onDropCapture={markRichUserInteracted}
+            onBeforeInputCapture={markRichUserInteracted}
+          >
+            {renderRichEditor({
+              overrideHeight: hasFixedHeight ? '100%' : resolvedHeight,
+              overrideStyle: hasFixedHeight ? { height: '100%' } : undefined,
+              overrideBordered: false
+            })}
+          </div>
+        )}
+        {activeEditMode === 'source' && (
+          <div className="ah-editor-mode-pane ah-editor-mode-pane--full">
+            {renderSourceEditor(false)}
+          </div>
+        )}
+        {activeEditMode === 'split' && (
+          <>
+            <div
+              className="ah-editor-mode-pane ah-editor-mode-pane--source"
+              style={hasFixedHeight ? undefined : { height: fallbackSourceHeight }}
+            >
+              {renderSourceEditor(false)}
+            </div>
+            <div
+              className="ah-editor-mode-pane ah-editor-mode-pane--preview"
+              style={hasFixedHeight ? undefined : { maxHeight: fallbackSourceHeight }}
+            >
+              {renderRichEditor({
+                overrideValue: debouncedPreviewValue,
+                overrideEditable: false,
+                omitOnChange: true,
+                overrideHeight: 'auto',
+                overrideStyle: undefined,
+                hideOutline: true,
+                overrideBordered: false
+              })}
+            </div>
+          </>
+        )}
+        {activeEditMode === 'preview' && (
+          <div className="ah-editor-mode-pane ah-editor-mode-pane--preview-full">
+            {renderRichEditor({
+              overrideValue: stringValue,
+              overrideEditable: false,
+              omitOnChange: true,
+              overrideHeight: 'auto',
+              overrideStyle: undefined,
+              overrideBordered: false
+            })}
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 

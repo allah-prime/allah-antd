@@ -1,0 +1,81 @@
+.ah-editor-mode-shell {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ant-color-bg-container, #fff);
+
+  &--bordered {
+    border: 1px solid var(--ant-color-border, #d9d9d9);
+    border-radius: var(--ant-border-radius, 6px);
+  }
+}
+
+.ah-editor-mode-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--ant-color-fill-alter, #fafafa);
+  border-bottom: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+}
+
+.ah-editor-mode-tip {
+  color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 45%));
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ah-editor-mode-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+
+  &--auto {
+    flex: none;
+    overflow: visible;
+  }
+
+  &--split {
+    display: flex;
+  }
+}
+
+.ah-editor-mode-pane {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+
+  &--full {
+    flex: 1;
+    width: 100%;
+  }
+
+  &--source {
+    flex: 1 1 50%;
+    border-right: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+  }
+
+  &--preview {
+    flex: 1 1 50%;
+    overflow: auto;
+    padding: 12px 16px;
+  }
+
+  &--preview-full {
+    flex: 1;
+    width: 100%;
+    overflow: auto;
+    padding: 12px 16px;
+  }
+}
+
+.ah-editor-mode-shell .atiptap-notion,
+.ah-editor-mode-shell .atiptap-editor {
+  border: 0;
+  border-radius: 0;
+}

@@ -2,7 +2,7 @@ export { default as DebugPanel } from './DebugPanel';
 export {
   configMonacoCDN,
   configMonacoLoader, cssConfig, getLanguageConfig, htmlConfig, javascriptConfig, jsonConfig, languageConfigs,
-  mysqlConfig, textConfig, typescriptConfig, yamlConfig
+  markdownConfig, mysqlConfig, textConfig, typescriptConfig, yamlConfig
 } from './Monaco';
 export type { MonacoLoaderConfig } from './Monaco/configMonaco';
 export type { LanguageConfig } from './Monaco/lgConfig';
@@ -18,7 +18,12 @@ export {
 } from './utils/ContentPreview';
 export { fileUpload } from './utils/fileUpload';
 export { default as AhEditor } from './AhEditor';
-export type { IAhEditorMode, IAhEditorProps, IAhEditorRenderMode } from './AhEditor';
+export type {
+  IAhEditorEditMode,
+  IAhEditorMode,
+  IAhEditorProps,
+  IAhEditorRenderMode
+} from './AhEditor';
 export { default as AhNotion } from './AhNotion';
 export type { IAhNotionProps } from './AhNotion';
 export {

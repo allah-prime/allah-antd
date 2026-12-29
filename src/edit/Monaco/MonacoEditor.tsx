@@ -82,6 +82,8 @@ const MonacoEditor: React.FC<IMonacoEditorProps> = ({
   const monacoRef = useRef<MonacoInstance | null>(null);
   const modelRef = useRef<MonacoEditorApi.editor.ITextModel | null>(null);
   const isApplyingValueRef = useRef(false);
+  const latestValueRef = useRef(value);
+  latestValueRef.current = value;
   const onChangeRef = useRef(onChange);
   const onValueChangeRef = useRef(onValueChange);
   const onMountRef = useRef(onMount);
@@ -139,7 +141,7 @@ const MonacoEditor: React.FC<IMonacoEditorProps> = ({
         beforeMountRef.current?.(monacoInstance);
         monacoInstance.editor.setTheme(resolvedTheme);
 
-        const initialValue = value ?? defaultValue ?? config.defaultValue;
+        const initialValue = latestValueRef.current ?? defaultValue ?? config.defaultValue;
         const model = monacoInstance.editor.createModel(initialValue, config.id);
         modelRef.current = model;
 

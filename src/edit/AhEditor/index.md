@@ -47,7 +47,18 @@ group:
 | usage | 文件上传用途 | `IUseType` | - |
 | permission | 文件权限 | `string` | - |
 | preview | 只读预览 | `boolean` | `false` |
+| allowSourceMode | 开启纯文本源码 / 分栏 / 预览切换栏；传 `true` 默认为 `['rich', 'source', 'preview']`，也可传自定义顺序数组 | `boolean \| IAhEditorEditMode[]` | - |
+| editMode | 受控视图模式（`'rich' \| 'source' \| 'split' \| 'preview'`）；仅传 `editMode="source"` 且未开启 `allowSourceMode` 时直接渲染纯源码编辑器 | `IAhEditorEditMode` | - |
+| defaultEditMode | 非受控初始视图模式 | `IAhEditorEditMode` | `'rich'` |
+| onEditModeChange | 视图模式切换回调 | `(editMode: IAhEditorEditMode) => void` | - |
+| sourceEditorOpt | 源码模式透传给 `MonacoEditor` 的配置 | `Partial<IMonacoEditorProps>` | - |
 | editorOpt | 透传底层编辑器 props | `IATiptapProps & Partial<IANotionProps>` | - |
+
+### 纯文本 / Markdown 源码与分栏预览
+
+录入含 `ui-card`、`mermaid`、`> [!IMPORTANT]` 等 `md-plus` 语法的文档时，可开启 `allowSourceMode` 切换到 Monaco 纯文本源码模式，避免富文本节点拆分。
+
+<code src="./demo/SourceModeDemo.tsx" ></code>
 
 ### md-plus 富文本与 SSE 流式模式
 
