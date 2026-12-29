@@ -231,7 +231,7 @@ const FileImportModal: React.FC<IFileImportModalProps> = ({
     const files = await uploadRef.current?.startUpload();
     const dbFileId = AhAntdConfig.getDbFileId(files?.[0] as any) || '';
     setBatch(dbFileId);
-    // 得到上传文件的dbFileId / zlFileId
+    // 得到上传文件的dbFileId（支持通过 fieldMap.dbFileId 映射）
     const res: ICompatAsyncTaskScheduleVo = await importReq(dbFileId);
     scheduleRequest.run(res.redisKey);
   };

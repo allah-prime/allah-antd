@@ -163,11 +163,15 @@ const AhFileUpload: React.FC<IAhFileUploadProps> = props => {
     }
 
     const nextPreviewMap: Record<string, string> = {};
-    const processedValue = normalizedValue.map((file, index) => {
+    const processedValue = normalizedValue.map((rawFile, index) => {
+      const file = AhMobileConfig.transformFileObj(rawFile as Record<string, any>) as IFileObjVoBase;
       const fileName = file.fileName || file.name || '未知文件';
       const suffix = file.suffix || fileName.split('.').pop()?.toLowerCase() || '';
       const uid =
-        file.uid || file.dbFileId || AhAntdConfig.getFileId(file as any) || `${fileName}-${index}`;
+        file.uid ||
+        AhAntdConfig.getDbFileId(file as any) ||
+        AhAntdConfig.getFileId(file as any) ||
+        `${fileName}-${index}`;
       const preview = file.preview || file.url || '';
 
       if (preview) {

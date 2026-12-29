@@ -22,6 +22,7 @@ export const fileUpload = async (
 ): Promise<{
   url: string;
   dbFileId: string;
+  [key: string]: any;
 }> => {
   if (!fileKeyRequest || !uploadFile || !generateSignUrlReq) {
     const err = new Error('文件上传配置缺失：fileKeyRequest / uploadFile / generateSignUrlReq');
@@ -57,10 +58,16 @@ export const fileUpload = async (
   try {
     await uploadFile(newFiles[0].cosKey, file, bucket, onProgress);
     const url = await generateSignUrlReq(newFiles[0]);
-    return {
+    const dbFileId = AhAntdConfig.getDbFileId(newFiles[0] as any) || '';
+    const mappedKey = AhAntdConfig.getFieldMap().dbFileId;
+    const result: { url: string; dbFileId: string; [key: string]: any } = {
       url,
-      dbFileId: AhAntdConfig.getDbFileId(newFiles[0] as any) || ''
+      dbFileId
     };
+    if (mappedKey && mappedKey !== 'dbFileId') {
+      result[mappedKey] = dbFileId;
+    }
+    return result;
   } catch (e) {
     message.error('文件上传失败，请稍后再试');
     throw e;

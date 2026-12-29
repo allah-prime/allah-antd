@@ -13,6 +13,15 @@ export { default as AhPopup } from './AhPopup';
 export type { IAhPopupProps } from './AhPopup';
 export { default as AhSelect } from './AhSelect';
 export { default as AhSelectorItem } from './AhSelectorItem';
+export { default as AhMobileSourceMark } from './AhSourceMark';
+export type {
+  AhMobileMarkGroup,
+  AhMobileMarkTag,
+  AhMobileSourceMarkConfirmDetail,
+  AhMobileSourceMarkCustom,
+  AhMobileSourceMarkProps
+} from './AhSourceMark';
+export { isWeChatEnv } from './AhFileUpload/utils';
 export { default as AhTagSelect } from './AhTagSelect';
 export { default as AhView } from './AhView';
 

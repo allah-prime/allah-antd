@@ -281,7 +281,6 @@ export type IReturnProps<T, F> = IUseAhPageConfigProps<F> & {
 export type ICompatAsyncTaskScheduleVo<T = any> = Omit<IAsyncTaskScheduleVo<T>, 'dbFileId'> & {
   dbFileId?: string;
   fileId?: string;
-  zlFileId?: string;
   [key: string]: any;
 };
 

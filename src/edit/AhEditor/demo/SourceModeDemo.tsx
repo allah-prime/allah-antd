@@ -18,7 +18,7 @@ const RELEASE_NOTE_SAMPLE_MD = `# 随办随记 v1.0.6 技术更新说明（前�
 
 \`\`\`mermaid
 flowchart LR
-  A["运营端 llm_app/detail 知识点"] --> B["theling_robot.llm_app_map & assist_lexicon"]
+  A["运营端 llm_app/detail 知识点"] --> B["demo_robot.llm_app_map & assist_lexicon"]
   B --> C["AudioAnalysisService 300s 内存缓存"]
   C --> D["TokenHubHyAsrProvider hotword_list"]
   C --> E["build_audio_analysis_prompt 专属术语参考"]
@@ -28,7 +28,7 @@ flowchart LR
 
 | 模块 / 仓 | 核心变更 | 关键标识与配置 |
 | --- | --- | --- |
-| \`@theling/api-service\` | 升级至 \`0.4.987\`，新增声纹认领/查询/删除及场景参数 | \`JyydLlmService.claimSpeakerVoiceprint\` / \`listVoiceprintProfiles\` / \`deleteVoiceprintProfile\` / \`sceneType\` |
+| \`@example/api-service\` | 升级至 \`0.4.987\`，新增声纹认领/查询/删除及场景参数 | \`JyydLlmService.claimSpeakerVoiceprint\` / \`listVoiceprintProfiles\` / \`deleteVoiceprintProfile\` / \`sceneType\` |
 | \`jyyd-uniapp\` | WS 协议拆分 \`pause\`/\`end\` 累加全局偏移；分说话人流、速览、时间戳跳播与声纹认领；App 端硬件 AEC/NS/AGC | \`useRealtimeAudioAsr.ts\`、\`RecordPopup\`、\`AudioNoteIngPopup\`、\`noteDetail\`、\`PcmCapture.kt/.swift\` |
 | \`jyfw-llm-service\`（ASR） | 默认切换 \`tokenhub-hy-asr\`（\`hy-asr-3.0\`）+ \`DashScopeFunAsrProvider\` 兜底；自适应底噪门控 VAD + 软切/谷底切分；\`stop()\` 动态超时 | \`asr_provider.py\`：\`snr_enter_ratio=1.85\`、\`snr_exit_ratio=1.35\`、\`min_voiced_ms=200\`、\`soft_segment_ms=20000\`、\`max_segment_ms=35000\` |
 | \`jyfw-llm-service\`（过滤与词表） | 重复过滤排除数字并按占比判定；按 \`noise_floor\` 信噪比放行轻声语音；复用 \`llm_app\` 知识点同步驱动 \`hotword_list\` 与分析术语块 | \`audio_signal_util.py\`、\`AudioAnalysisService.py\`、\`api_jyyd.py\`（\`/cross/realtime_analyze_audio\` 可选 \`sceneType\`） |
@@ -36,7 +36,7 @@ flowchart LR
 ### 新增接口与 DDL
 
 - **新增 REST 接口**：\`POST /jyfw-llm-service/api/jyyd/voiceprint/claim\`、\`GET /jyfw-llm-service/api/jyyd/voiceprint/profiles\`、\`DELETE /jyfw-llm-service/api/jyyd/voiceprint/profiles/{profile_id}\`。
-- **DDL / 数据迁移**：\`theling_robot\` 库新增个人声纹档案表 \`llm_voiceprint_profile\`（生产与测试库均已建表，无需存量回填）；知识点词条复用既有 \`llm_app_map\` + \`assist_lexicon\`，无新增 DDL。
+- **DDL / 数据迁移**：\`demo_robot\` 库新增个人声纹档案表 \`llm_voiceprint_profile\`（生产与测试库均已建表，无需存量回填）；知识点词条复用既有 \`llm_app_map\` + \`assist_lexicon\`，无新增 DDL。
 
 ### 运维配置、验证与回滚
 

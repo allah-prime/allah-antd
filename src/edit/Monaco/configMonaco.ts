@@ -1,9 +1,8 @@
 import loader from '@monaco-editor/loader';
 
-const DEFAULT_MONACO_VS_PATH =
-  'https://cdn.jsdelivr.net/npm/monaco-editor@0.56.0/min/vs';
+const DEFAULT_MONACO_VS_PATH = '/monaco/min/vs';
+let currentLoaderConfig: MonacoLoaderConfig | null = null;
 let currentLoaderConfigSignature = '';
-let hasExplicitLoaderConfig = false;
 
 /**
  * Monaco 编辑器的 loader 配置类型
@@ -24,33 +23,32 @@ export interface MonacoLoaderConfig {
 export type MonacoInstance = Awaited<ReturnType<typeof loader.init>>;
 
 function normalizeMonacoLoaderConfig(config?: MonacoLoaderConfig): MonacoLoaderConfig {
+  const fallbackVs = currentLoaderConfig?.paths?.vs || DEFAULT_MONACO_VS_PATH;
   return {
     ...config,
     paths: {
-      vs: config?.paths?.vs || DEFAULT_MONACO_VS_PATH,
+      vs: config?.paths?.vs || fallbackVs,
       ...config?.paths
     }
   };
 }
 
-function applyMonacoLoaderConfig(
-  config: MonacoLoaderConfig | undefined,
-  explicit: boolean
-): MonacoLoaderConfig {
-  if (!explicit && hasExplicitLoaderConfig && currentLoaderConfigSignature) {
-    return JSON.parse(currentLoaderConfigSignature) as MonacoLoaderConfig;
+function getLoaderConfigSignature(config: MonacoLoaderConfig): string | null {
+  try {
+    return JSON.stringify(config);
+  } catch {
+    return null;
   }
+}
 
-  const normalizedConfig = normalizeMonacoLoaderConfig(explicit ? config : undefined);
-  const nextSignature = JSON.stringify(normalizedConfig);
+function applyMonacoLoaderConfig(config?: MonacoLoaderConfig): MonacoLoaderConfig {
+  const normalizedConfig = normalizeMonacoLoaderConfig(config);
+  const nextSignature = getLoaderConfigSignature(normalizedConfig);
 
-  if (nextSignature !== currentLoaderConfigSignature) {
+  if (nextSignature === null || nextSignature !== currentLoaderConfigSignature) {
     loader.config(normalizedConfig);
-    currentLoaderConfigSignature = nextSignature;
-  }
-
-  if (explicit) {
-    hasExplicitLoaderConfig = true;
+    currentLoaderConfig = normalizedConfig;
+    currentLoaderConfigSignature = nextSignature ?? '';
   }
 
   return normalizedConfig;
@@ -59,7 +57,7 @@ function applyMonacoLoaderConfig(
 /**
  * 配置 Monaco 编辑器的 CDN 地址
  *
- * 默认使用 jsDelivr 外网 CDN，网络不稳定时可切换到自己的 CDN。
+ * 默认使用本地 `/monaco/min/vs`，可按环境切换到自己的静态资源或 CDN。
  * 建议在应用入口处（如 main.tsx / app.tsx）提前调用，确保在编辑器挂载前生效。
  *
  * @example
@@ -73,7 +71,7 @@ function applyMonacoLoaderConfig(
  * });
  */
 export function configMonacoCDN(vsPath: string): void {
-  applyMonacoLoaderConfig({ paths: { vs: vsPath } }, true);
+  applyMonacoLoaderConfig({ paths: { vs: vsPath } });
 }
 
 /**
@@ -87,9 +85,12 @@ export function configMonacoCDN(vsPath: string): void {
  * });
  */
 export function configMonacoLoader(config: MonacoLoaderConfig): void {
-  applyMonacoLoaderConfig(config, true);
+  applyMonacoLoaderConfig(config);
 }
 
 export function ensureMonacoLoaderConfig(config?: MonacoLoaderConfig): MonacoLoaderConfig {
-  return applyMonacoLoaderConfig(config, config != null);
+  if (!config && currentLoaderConfig) {
+    return currentLoaderConfig;
+  }
+  return applyMonacoLoaderConfig(config);
 }

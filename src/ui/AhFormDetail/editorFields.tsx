@@ -2,6 +2,7 @@ import type { IFileObjVoBase, IUploadRef } from '@allahjs/utils';
 import { Button, Space } from 'antd';
 import React, { useState } from 'react';
 import AhModal from '../AhModal';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import AsyncCascader from '../AsyncCascader';
 import AsyncTreeModal from '../AsyncTree/AsyncTreeModal';
 import FileUpload from '../FileUpload/FileUpload';
@@ -27,7 +28,9 @@ export function renderEditorValue<T>(
   if (editor.type === 'upload') {
     const files = value as IFileObjVoBase[] | undefined;
     return files?.length
-      ? files.map(file => file.fileName || file.name || file.fileId).join('、')
+      ? files
+          .map(file => file.fileName || file.name || AhAntdConfig.getFileId(file as any))
+          .join('、')
       : emptyText;
   }
   return displayValue(value) || emptyText;

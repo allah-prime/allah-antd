@@ -173,13 +173,14 @@ const AhImagePreview = forwardRef<AhImagePreviewRef, AhImagePreviewProps>((props
         const fileListWithUrls = await Promise.all(
           imgList.map(async (item: IFileObjVoBase) => {
             try {
-              const previewUrl = await getSignUrlByFileId?.(item.dbFileId || item.fileId);
+              const fileId = AhAntdConfig.getDbFileId(item as any) || '';
+              const previewUrl = await getSignUrlByFileId?.(fileId);
               return {
                 ...item,
                 previewUrl
               };
             } catch (error) {
-              console.warn(`获取文件${item.fileId}的预览URL失败:`, error);
+              console.warn(`获取文件${AhAntdConfig.getFileId(item as any)}的预览URL失败:`, error);
               return {
                 ...item,
                 previewUrl: fallback // 失败时使用默认图片
@@ -274,7 +275,7 @@ const AhImagePreview = forwardRef<AhImagePreviewRef, AhImagePreviewProps>((props
         >
           {displayImages.map((file, index) => (
             <div
-              key={file.fileId}
+              key={AhAntdConfig.getFileId(file as any) ?? index}
               className="image-item"
               style={{
                 borderRadius: style?.borderRadius || 0

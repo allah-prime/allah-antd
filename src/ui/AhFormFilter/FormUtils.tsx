@@ -3,6 +3,7 @@ import type { IOptions7, IDefSysDefinedAttributes } from '@allahjs/utils';
 import { Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import type { IAhSysDefinedAttributes } from './config';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 
 /**
@@ -91,6 +92,10 @@ export const buildFormList = (
     };
     if (item.defaultValue) {
       opt.initialValue = item.defaultValue;
+    }
+    const dndKey = AhAntdConfig.getFieldMap().dndKey || 'ahKey';
+    if (dndKey !== 'ahKey') {
+      (opt as Record<string, any>)[dndKey] = item.id;
     }
     if (showOpt(item)) {
       opt.valueEnum = item.options?.eum || {};

@@ -6,6 +6,7 @@ import AhImagePreview from '../AhImageRender/AhImagePreview';
 import AhMoney from '../AhMoney';
 import AhNumber from '../AhMoney/AhNumber';
 import { buildNewFormItemPropsVer } from '@allahjs/utils';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import { getColumnKey, getFieldValueByColumn } from './editUtils';
 import type { IAhFormDetailColumn, IDetailFieldProps } from './types';
 
@@ -192,8 +193,11 @@ export const generateDescriptionItems = <T extends Record<string, any>>(
 ) => {
   return columns
     .filter(item => {
-      // 对数据进行
-      const newColumn = buildNewFormItemPropsVer({ value: data }, item as IFormColumns<T>);
+      const itemRules = AhAntdConfig.getFormRules(item as any);
+      const newColumn = buildNewFormItemPropsVer(
+        { value: data },
+        { ...(item as IFormColumns<T>), ahRules: itemRules.length > 0 ? itemRules : undefined }
+      );
       return newColumn.show;
     })
     .map((column, index) => ({

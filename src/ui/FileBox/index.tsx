@@ -5,6 +5,7 @@ import Tooltip from 'antd/es/tooltip';
 import isEqual from 'lodash/isEqual';
 import React, { useEffect, useState } from 'react';
 import Ellipsis from '../Ellipsis';
+import AhAntdConfig from '../utils/AhAntdConfig';
 import { downloadFileUtil, openUrlDown } from '../utils/AhNetWork';
 import './index.less';
 
@@ -32,7 +33,12 @@ const FileBox: React.FC<IFileBoxProps> = props => {
     const { downloadFile } = props;
     if (typeof downloadFile === 'function') {
       // 如果父组件传递了下载方法
-      downloadFileUtil(downloadFile, item.fileId, item.fileName, item.suffix);
+      downloadFileUtil(
+        downloadFile,
+        AhAntdConfig.getFileId(item as any) || '',
+        item.fileName,
+        item.suffix
+      );
     } else {
       // 打开url进行下载
       openUrlDown(item.filePath);
@@ -45,7 +51,7 @@ const FileBox: React.FC<IFileBoxProps> = props => {
 
     return list.map((item, index) => {
       return (
-        <div className="ah_ahImageBoxImageDiv" key={item.fileId}>
+        <div className="ah_ahImageBoxImageDiv" key={AhAntdConfig.getFileId(item as any) ?? index}>
           <div className="ah_ahImageBoxImageBox" style={styles}>
             {isImageFile(item.suffix) ? (
               <Tooltip title={item.fileName}>
@@ -102,7 +108,13 @@ const FileBox: React.FC<IFileBoxProps> = props => {
     return fileList
       .filter((_, index) => index >= showNum)
       .filter(item => isImageFile(item.suffix))
-      .map(item => <Image key={item.fileId} src={item.filePath} style={{ display: 'none' }} />);
+      .map((item, index) => (
+        <Image
+          key={AhAntdConfig.getFileId(item as any) ?? index}
+          src={item.filePath}
+          style={{ display: 'none' }}
+        />
+      ));
   };
 
   return (

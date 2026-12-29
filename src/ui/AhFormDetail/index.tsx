@@ -94,7 +94,13 @@ const AhFormDetail = <T extends Record<string, any> = any>(props: IAhFormDetailP
 
   // 当前的columns
   const [loadedColumns, setLoadedColumns] = useState<IAhFormDetailColumn<T>[]>([]);
-  const currentColumns = columns ?? loadedColumns;
+  const currentColumns = useMemo(
+    () =>
+      AhAntdConfig.transformFormColumns(
+        (columns ?? loadedColumns) as Record<string, any>[]
+      ) as IAhFormDetailColumn<T>[],
+    [columns, loadedColumns]
+  );
 
   // 多字段编辑状态：数据由表单实例统一管理（Form 即数据源），dirtyKeys 只追踪「动过哪些字段」
   const [form] = Form.useForm();

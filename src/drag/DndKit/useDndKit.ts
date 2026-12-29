@@ -9,7 +9,7 @@ import AhAntdConfig from '../../ui/utils/AhAntdConfig';
 /**
  * 被拖拽的元素
  */
-export type IDndKitItem<T> = T & { ahKey?: string; zlKey?: string; dropAnimation?: boolean };
+export type IDndKitItem<T> = T & { ahKey?: string; dropAnimation?: boolean; [key: string]: any };
 
 /**
  * 数据的主键必须有id

@@ -11,7 +11,7 @@ import React, {
   useRef,
   useState
 } from 'react';
-import { FileUpload2Fun, groupColumnsByTitle, IFormColumns, showPicker, useYearTypeList, validateActions, asyncUtils } from '@allahjs/utils';
+import { FileUpload2Fun, groupColumnsByTitle, IFormColumns, showPicker, useYearTypeList, validateActions, asyncUtils, buildNewFormItemPropsVer, type IJsonRuleListItem } from '@allahjs/utils';
 import './index.less';
 import { AhPermissionEnum } from '@allahjs/utils';
 import AhMobileConfig from '../utils/AhMobileConfig';
@@ -204,6 +204,8 @@ const AhSchemaForm = <T = any,>(props: IAhSchemaForm<T>): React.ReactElement => 
       newData = dataResult;
     }
 
+    newColumns = AhMobileConfig.transformFormColumns(newColumns || []);
+
     if (!newData || Object.keys(newData).length === 0) {
       // 使用默认值
       newData = newColumns.reduce(
@@ -352,17 +354,13 @@ const AhSchemaForm = <T = any,>(props: IAhSchemaForm<T>): React.ReactElement => 
     );
   };
 
-  const formValidateActions = (
-    item: IFormColumns<any> & {
-      columns: IFormColumns<any>[];
-    }
-  ) => {
+  const formValidateActions = (rules: IJsonRuleListItem[]) => {
     // 如果是详情页面，就从currentData中获取数据，否则从formRef中获取数据
     if (currentData) {
-      return validateActions(item.ahRules || [], currentData);
+      return validateActions(rules, currentData);
     }
-    const formValues = formRef.current?.getFieldsValue();
-    return validateActions(item.ahRules || [], formValues);
+    const formValues = formRef.current?.getFieldsValue() || {};
+    return validateActions(rules, formValues);
   };
 
   return (
@@ -419,9 +417,21 @@ const AhSchemaForm = <T = any,>(props: IAhSchemaForm<T>): React.ReactElement => 
             }}
           >
             {groupColumns?.map((item) => {
-              if (item.dependent || item.ahRules) {
-                const validateRes = formValidateActions(item);
-                if (!validateRes.show) {
+              const itemRules = AhMobileConfig.getFormRules(item as any) as IJsonRuleListItem[];
+              const hasDependent = Array.isArray(item.dependent) && item.dependent.length > 0;
+              if (itemRules.length > 0) {
+                const validateRes = formValidateActions(itemRules);
+                const hasShowRule = itemRules.some((r: any) => r.event === 'show');
+                if (validateRes.hide || (hasShowRule && !validateRes.show)) {
+                  return null;
+                }
+              } else if (hasDependent) {
+                const formValues = currentData || formRef.current?.getFieldsValue() || {};
+                const titleConfig = buildNewFormItemPropsVer(
+                  { value: formValues },
+                  { ...item, ahRules: undefined }
+                );
+                if (titleConfig.show === false) {
                   return null;
                 }
               }

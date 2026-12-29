@@ -4,8 +4,15 @@ import { useState } from 'react';
 
 import './index.less';
 
-const SettingDrawer = ({ ahServerList }: { ahServerList: { path: string; name: string }[] }) => {
+const SettingDrawer = ({
+  ahServerList,
+  serverList
+}: {
+  ahServerList?: { path: string; name: string }[];
+  serverList?: { path: string; name: string }[];
+}) => {
   const [show, setShow] = useState(false);
+  const list = ahServerList ?? serverList;
 
   const saveTestServer = (path: string) => {
     sessionStorage.setItem('testServer', path);
@@ -31,8 +38,8 @@ const SettingDrawer = ({ ahServerList }: { ahServerList: { path: string; name: s
           style={{ width: '100%', marginBottom: 20 }}
           onChange={(checked: any) => saveTestServer(checked)}
         >
-          {ahServerList &&
-            ahServerList.map(item => (
+          {list &&
+            list.map(item => (
               <Select.Option key={item.path} value={item.path}>
                 {item.name}
               </Select.Option>

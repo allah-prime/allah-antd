@@ -2,6 +2,7 @@ import { Form } from 'antd-mobile';
 import { buildFormItem, IRenderFunObj } from './FormUtils';
 import { buildNewFormItemPropsVer, IFormColumns, IFormRuleObjKey, IJsonRuleListItem } from '@allahjs/utils';
 import FormRuleIContent from './FormRuleIContent';
+import AhMobileConfig from './utils/AhMobileConfig';
 
 const defFormItemProps = {
   rules: []
@@ -70,17 +71,17 @@ const convertToAntdRules = (config: any): any[] => {
 
 const AhFormItem: React.FC<IAhFormItemProps> = props => {
   const formRules = convertToAntdRules(props);
-  if (props.dependent || props.ahRules) {
-    const { dependent = [], ahRules = [] } = props;
-
+  const dependent = Array.isArray(props.dependent) ? props.dependent : [];
+  const itemRules = AhMobileConfig.getFormRules(props as any) as IJsonRuleListItem[];
+  if (dependent.length > 0 || itemRules.length > 0) {
     const allDep: string[] = [];
     // 提取依赖字段名
     dependent.forEach(dep => {
       allDep.push(dep.field);
     });
-    // 从ahRules提取依赖的字段名称
-    ahRules.forEach((item: IJsonRuleListItem) => {
-      return item.all.forEach(item1 => {
+    // 从映射/转换后的联动规则提取依赖的字段名称
+    itemRules.forEach((item: IJsonRuleListItem) => {
+      item.all?.forEach(item1 => {
         allDep.push(item1.fact);
       });
     });
@@ -95,7 +96,10 @@ const AhFormItem: React.FC<IAhFormItemProps> = props => {
       >
         {form => {
           const values = form.getFieldsValue();
-          const newConfig = buildNewFormItemPropsVer({ value: values }, props);
+          const newConfig = buildNewFormItemPropsVer(
+            { value: values },
+            { ...props, ahRules: itemRules.length > 0 ? itemRules : undefined }
+          );
           if (newConfig.show === false) {
             return null;
           }
@@ -106,7 +110,7 @@ const AhFormItem: React.FC<IAhFormItemProps> = props => {
             <FormRuleIContent
               type={props.valueType as IFormRuleObjKey}
               key={props.dataIndex as string}
-              rules={ahRules}
+              rules={itemRules}
               data={values}
             >
               <Form.Item

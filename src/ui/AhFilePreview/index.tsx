@@ -7,7 +7,6 @@ import AhImageRender from '../AhImageRender';
 
 export type ICompatFileObjVoBase = Partial<IFileObjVoBase> & {
   fileId?: string;
-  zlFileId?: string;
   [key: string]: any;
 };
 

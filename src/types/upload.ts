@@ -9,14 +9,13 @@ import type { IProgressInfo } from './progress';
 export type IFileObjVo = IFileObjVoBase & UploadFile;
 
 /**
- * 兼容 @theling/utils 等跨包 IFileObjVoBase 结构的宽松类型。
+ * 兼容跨包 IFileObjVoBase 结构的宽松类型。
  */
 export type ICompatFileObjVo = Omit<
   IFileObjVoBase,
   'fileId' | 'permission' | 'usage' | 'useType' | 'fileType' | 'busiType'
 > & {
   fileId?: string;
-  zlFileId?: string;
   permission?: IFileObjVoBase['permission'] | number;
   usage?: IFileUpload2UsageType | any;
   useType?: IFileUpload2UsageType | any;

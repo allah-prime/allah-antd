@@ -6,6 +6,7 @@ export { default as AsyncTree, type ISysTree } from './AsyncTree';
 export { default as AsyncTreeMini } from './AsyncTree/AsyncTreeMini';
 export { default as AsyncTreeModal } from './AsyncTree/AsyncTreeModal';
 export { default as AsyncTreePlus } from './AsyncTree/AsyncTreePlus';
+export type { IAsyncTreeModalProps, IAsyncTreePlusProps } from './AsyncTree/interface';
 export { default as CardList } from './CardGroup/CardList';
 export { default as ChartCard } from './Charts/ChartCard';
 export { default as Field } from './Charts/Field';
@@ -76,7 +77,13 @@ export { default as SearchContent } from './utils/SearchContent';
 export { default as SearchDiv, type ISearchDivProps } from './utils/SearchDiv';
 export { default as SoleButton } from './utils/SoleButton';
 export { AH_UI_VERSION, default as AhAntdConfig, ahLog } from './utils/AhAntdConfig';
-export type { IAhFieldMapConfig, IAhMoneyConfig, IAhNumberConfig, IAhTableConfig } from './utils/AhAntdConfig';
+export type {
+  IAhFieldMapConfig,
+  IAhMoneyConfig,
+  IAhNumberConfig,
+  IAhTableConfig,
+  IAhTransformConfig
+} from './utils/AhAntdConfig';
 export { default as AhMoney, type IAhMoneyProps } from './AhMoney';
 export { default as AhNumber, type IAhNumberProps } from './AhMoney/AhNumber';
 export {
@@ -127,10 +134,12 @@ export {
 
 export type { IBuildKeysVo, IFileRelevanceVo, IUseType } from './FileUpload/type';
 export type {
+  IPasswordLoginProps,
   ISelectOptionConfig,
   ISelectOptionTag,
   ISelectSearchOption,
   ISelectSearchProps,
+  PasswordLoginFun,
   SelectOptionField,
   SelectSearchValue
 } from './interface/component';
@@ -183,4 +192,22 @@ export { default as AhDiffView } from './AhDiffView';
 export type { IAhDiffRow, IAhDiffViewProps } from './AhDiffView';
 export { default as AhLogPanel } from './AhLogPanel';
 export type { IAhLogPanelProps } from './AhLogPanel';
+export { default as AhSourceMark, AhMarkSourceProvider, useAhMarkSource } from './AhSourceMark';
+export type {
+  AhAssistTagGroup,
+  AhAssistTagQuery,
+  AhCategoryTreeGroup,
+  AhCategoryTreeQuery,
+  AhDicGroup,
+  AhDicQuery,
+  AhMarkChangeDetail,
+  AhMarkGroup,
+  AhMarkOption,
+  AhMarkSource,
+  AhMarkSourceContextValue,
+  AhMarkSourceProviderProps,
+  AhMarkValue,
+  AhSourceMarkProps,
+  AhSourceMarkSize
+} from './AhSourceMark';
 

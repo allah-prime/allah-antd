@@ -4,7 +4,8 @@ import type { IFileObjVoBase } from '@allahjs/utils';
 import { Button, Image, Modal, Upload } from 'antd';
 import type { RcFile } from 'antd/es/upload';
 import type { UploadProps } from 'antd/lib/upload/Upload';
-import React, { useEffect, useImperativeHandle, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { ahMessage as message } from '../utils/ahAppMessage';
 import AhAntdConfig from '../utils/AhAntdConfig';
 import { downloadImage } from '../utils/AhNetWork';
 import type { IUploadProps } from '../../types';
@@ -151,6 +152,9 @@ const FileUpload: React.FC<IUploadProps> = props => {
   } = props;
 
   const [fileList, setFileList] = useState<any[]>(value || []);
+  const fileListRef = useRef<IFileObjVoBase[]>((value || []) as IFileObjVoBase[]);
+  fileListRef.current = (props.uploadPendingOnly ? value ?? fileList : fileList) as IFileObjVoBase[];
+  const noticedBatchRef = useRef<RcFile[] | null>(null);
   const preparedFiles = React.useRef(new Map<string, IFileObjVoBase>());
 
   const [previewVisible, setPreviewVisible] = useState(false);
@@ -238,7 +242,8 @@ const FileUpload: React.FC<IUploadProps> = props => {
       const newFiles = pendingOnly
         ? files.map(file => preparedFiles.current.get(file.uid) ?? file)
         : prepared;
-      // 将这个数据，调用上传接口进行上传
+      const failedNames: string[] = [];
+      // 逐个上传，单个失败不影响已经成功的文件
       for (let i = 0; i < newFiles.length; i++) {
         const file = newFiles[i];
         if (file.status === 'success' || (pendingOnly && (!file.originFileObj || file.oldFile))) {
@@ -249,13 +254,15 @@ const FileUpload: React.FC<IUploadProps> = props => {
           file.bucket = props.bucket!;
         }
         updatePercent(newFiles);
-        // 确保只对有originFileObj的文件执行上传
-        if (file.originFileObj) {
-          // 根据 bucket 值决定使用哪个上传方法
-          if (file.bucket === 'database') {
-            console.log('originFileObj', file);
-            // 使用本地上传方法，传递 fileId 和文件流
-            if (uploadLocalRequest) {
+        try {
+          // 确保只对有originFileObj的文件执行上传
+          if (file.originFileObj) {
+            // 根据 bucket 值决定使用哪个上传方法
+            if (file.bucket === 'database') {
+              console.log('originFileObj', file);
+              if (!uploadLocalRequest) {
+                throw new Error('请定义 uploadLocalRequest 方法');
+              }
               // 将File对象转换为FormData格式（最常用的上传格式）
               const formData = new FormData();
               // 添加其他文件元数据到FormData
@@ -273,30 +280,63 @@ const FileUpload: React.FC<IUploadProps> = props => {
                 updatePercent(newFiles);
               });
             } else {
-              if (pendingOnly) {
-                throw new Error('请定义 uploadLocalRequest 方法');
-              }
-              console.error('uploadLocalRequest 方法未定义，但 bucket 为 database');
+              // 使用默认的上传方法
+              await uploadRequest!(file as any, (v: any) => {
+                console.log('上传进度', v.percent);
+                // 修改进度信息
+                file.percent = v.percent * 100;
+                updatePercent(newFiles);
+              });
             }
-          } else {
-            // 使用默认的上传方法
-            await uploadRequest!(file as any, (v: any) => {
-              console.log('上传进度', v.percent);
-              // 修改进度信息
-              file.percent = v.percent * 100;
-              updatePercent(newFiles);
-            });
           }
+          file.status = 'success';
+          file.percent = 100;
+          if (!String(file.name || '').startsWith('(已上传)')) {
+            file.name = `(已上传)${file.name}`;
+          }
+        } catch (error) {
+          console.error('文件上传失败', file.name, error);
+          file.status = 'error';
+          failedNames.push(file.name || '未命名文件');
         }
-        file.status = 'success';
-        file.name = `(已上传)${file.name}`;
         updatePercent(newFiles);
       }
       setFileList(newFiles);
       onChange?.(newFiles as any);
+      if (failedNames.length > 0) {
+        message.error(`上传失败：${failedNames.join('、')}。已成功的文件已保留`);
+        throw new Error(`上传失败：${failedNames.join('、')}`);
+      }
       return newFiles;
     }
   }));
+
+  const warnBatchSelection = (batchFiles: RcFile[]) => {
+    if (noticedBatchRef.current === batchFiles) {
+      return;
+    }
+    noticedBatchRef.current = batchFiles;
+    const oversizedFiles = batchFiles.filter(item => (item.size || 0) > fileSize);
+    const acceptableCount = batchFiles.length - oversizedFiles.length;
+    const room = maxNum - fileListRef.current.length;
+    if (oversizedFiles.length > 0) {
+      const sizeLimit = fileSize / 1024 / 1000;
+      const oversizedNames = oversizedFiles.map(item => item.name).join('、');
+      message.warning(
+        `有 ${oversizedFiles.length} 个文件超过 ${sizeLimit}M，已跳过：${oversizedNames}`
+      );
+    }
+    if (acceptableCount === 0) {
+      return;
+    }
+    if (room <= 0) {
+      message.warning(`最多上传 ${maxNum} 个文件`);
+      return;
+    }
+    if (acceptableCount > room) {
+      message.warning(`最多上传 ${maxNum} 个文件，已忽略超出的 ${acceptableCount - room} 个`);
+    }
+  };
 
   const options: UploadProps = {
     onPreview: async file => {
@@ -324,16 +364,17 @@ const FileUpload: React.FC<IUploadProps> = props => {
       newFileList.splice(index, 1);
       setFileList(newFileList);
     },
-    beforeUpload: file => {
+    beforeUpload: (file, batchFiles) => {
       console.log('file', file);
-      // 判断文件大小
-      if (file.size > fileSize) {
-        Modal.error({
-          title: '文件（图片）过大',
-          content: `系统建议使用小于${
-            fileSize / 1024 / 1000
-          }M的文件（图片）进行上传，如果超出，请进行压缩或者拆分`
-        });
+      const currentBatch = (batchFiles?.length ? batchFiles : [file]) as RcFile[];
+      warnBatchSelection(currentBatch);
+      if ((file.size || 0) > fileSize) {
+        return Upload.LIST_IGNORE;
+      }
+      const room = maxNum - fileListRef.current.length;
+      const acceptableFiles = currentBatch.filter(item => (item.size || 0) <= fileSize);
+      const acceptIndex = acceptableFiles.findIndex(item => item.uid === file.uid);
+      if (acceptIndex < 0 || acceptIndex >= room) {
         return Upload.LIST_IGNORE;
       }
       return false;

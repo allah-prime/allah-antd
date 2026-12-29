@@ -3,6 +3,10 @@ import type { TFileUploadConfig } from '../../types';
 import { IFormColumns } from '@allahjs/utils';
 import { IBaseFilter, IOptions7, ITablePage } from '@allahjs/utils';
 import { Toast } from 'antd-mobile';
+import AhAntdConfig, {
+  type IAhFieldMapConfig,
+  type IAhTransformConfig
+} from '../../ui/utils/AhAntdConfig';
 import { AH_MOBILE_VERSION } from './packageVersion';
 
 /**
@@ -50,6 +54,8 @@ export interface IAhMobileDebugConfig {
 export interface IAhMobileConfigProps {
   commReq?: ICommRequestConfig;
   uploadConfig?: TFileUploadConfig;
+  fieldMap?: IAhFieldMapConfig;
+  transform?: IAhTransformConfig;
   winCacheKey?: string;
   debug?: boolean | IAhMobileDebugConfig;
 }
@@ -90,8 +96,17 @@ class AhMobileConfig {
   private static debugConfig: IAhMobileDebugConfig = defaultDebugConfig;
 
   private static commReq: ICommRequestConfig;
+  private static fieldMap: IAhFieldMapConfig = {};
+  private static transform: IAhTransformConfig = {};
 
-  private constructor({ commReq, uploadConfig, winCacheKey, debug }: IAhMobileConfigProps) {
+  private constructor({
+    commReq,
+    uploadConfig,
+    fieldMap,
+    transform,
+    winCacheKey,
+    debug
+  }: IAhMobileConfigProps) {
     // 如果window存在，并且window下有缓存，就取window下的缓存
     if (typeof window !== 'undefined') {
       const cache = (window as any)[AhMobileConfig.winCacheKey];
@@ -101,6 +116,8 @@ class AhMobileConfig {
     }
     AhMobileConfig.commReq = commReq || {};
     AhMobileConfig.uploadConfig = { ...AhMobileConfig.uploadConfig, ...uploadConfig };
+    AhMobileConfig.fieldMap = fieldMap || {};
+    AhMobileConfig.transform = transform || {};
     AhMobileConfig.debugConfig = normalizeDebugConfig(debug);
     AhMobileConfig.winCacheKey = winCacheKey || defWinCacheKey;
     AhMobileConfig.instance = this;
@@ -289,6 +306,59 @@ class AhMobileConfig {
   // 设置commReq
   public static setCommReq(config: ICommRequestConfig): void {
     AhMobileConfig.commReq = { ...AhMobileConfig.commReq, ...config };
+  }
+
+  /**
+   * 获取字段映射配置（优先使用移动端配置，未配置字段回退到 AhAntdConfig）。
+   */
+  public static getFieldMap(): IAhFieldMapConfig {
+    return {
+      ...AhAntdConfig.getFieldMap(),
+      ...AhMobileConfig.fieldMap
+    };
+  }
+
+  /**
+   * 获取转换配置（优先使用移动端配置，未配置项回退到 AhAntdConfig）。
+   */
+  public static getTransformConfig(): IAhTransformConfig {
+    return {
+      ...AhAntdConfig.getTransformConfig(),
+      ...AhMobileConfig.transform
+    };
+  }
+
+  /**
+   * 读取映射/转换后的表单列联动规则：
+   * 依次尝试 transform.resolveFormRules -> fieldMap.formRules -> ahRules，仅返回非空数组，否则返回 []。
+   */
+  public static getFormRules(column?: Record<string, any> | null): any[] {
+    if (!column) return [];
+    const custom = AhMobileConfig.getTransformConfig().resolveFormRules?.(column);
+    if (Array.isArray(custom) && custom.length > 0) return custom;
+    const key = AhMobileConfig.getFieldMap().formRules || 'ahRules';
+    const mapped = column[key];
+    if (Array.isArray(mapped) && mapped.length > 0) return mapped;
+    if (key !== 'ahRules' && Array.isArray(column.ahRules) && column.ahRules.length > 0) {
+      return column.ahRules;
+    }
+    return [];
+  }
+
+  /**
+   * 使用 transform.transformFormColumns 对表单列数组做归一化转换。
+   */
+  public static transformFormColumns<T extends Record<string, any>>(columns: T[]): T[] {
+    const fn = AhMobileConfig.getTransformConfig().transformFormColumns;
+    return fn ? fn(columns) : columns;
+  }
+
+  /**
+   * 使用 transform.transformFileObj 对文件对象做归一化转换。
+   */
+  public static transformFileObj<T extends Record<string, any>>(file: T): T {
+    const fn = AhMobileConfig.getTransformConfig().transformFileObj;
+    return fn ? fn(file) : file;
   }
 }
 

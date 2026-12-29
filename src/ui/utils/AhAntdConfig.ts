@@ -72,15 +72,29 @@ export type IAhTableConfig = {
 };
 
 /**
- * 运行时字段映射配置：兼容历史后端或旧数据结构使用的字段名。
+ * 运行时字段映射配置：通过显式字段名适配不同后端或数据结构。
  */
 export type IAhFieldMapConfig = {
-  /** 文件唯一标识字段名，默认 'fileId'；旧后端兼容可配 'zlFileId' */
+  /** 文件唯一标识字段名，默认 'fileId' */
   fileId?: string;
-  /** 数据库文件ID字段名，默认 'dbFileId'；旧后端兼容可配 'zlFileId' */
+  /** 数据库文件ID字段名，默认 'dbFileId' */
   dbFileId?: string;
-  /** 拖拽项主键字段名，默认 'ahKey'；旧数据兼容可配 'zlKey' */
+  /** 拖拽项主键字段名，默认 'ahKey' */
   dndKey?: string;
+  /** 动态表单联动规则字段名，默认 'ahRules' */
+  formRules?: string;
+};
+
+/**
+ * 运行时转换配置：通过回调函数完成历史或异构数据结构归一化。
+ */
+export type IAhTransformConfig = {
+  /** 自定义提取表单列联动规则（返回非空数组时优先于 fieldMap.formRules） */
+  resolveFormRules?: (column: Record<string, any>) => any[] | undefined;
+  /** 表单列加载后的统一归一化转换函数 */
+  transformFormColumns?: <T extends Record<string, any>>(columns: T[]) => T[];
+  /** 文件对象归一化转换函数 */
+  transformFileObj?: <T extends Record<string, any>>(file: T) => T;
 };
 
 export type IAhMoneyConfig = {
@@ -126,6 +140,8 @@ type TAhAntdConfig = {
   table?: IAhTableConfig;
   // 运行时字段映射
   fieldMap?: IAhFieldMapConfig;
+  // 运行时转换回调
+  transform?: IAhTransformConfig;
   // 金额默认显示配置
   money?: IAhMoneyConfig;
   // 数值默认显示配置
@@ -172,6 +188,8 @@ class AhAntdConfig {
 
   private static fieldMap: IAhFieldMapConfig = {};
 
+  private static transform: IAhTransformConfig = {};
+
   private static money: IAhMoneyConfig = {};
 
   private static number: IAhNumberConfig = {};
@@ -197,6 +215,7 @@ class AhAntdConfig {
     other = {},
     table = {},
     fieldMap = {},
+    transform = {},
     money = {},
     number = {},
     valueTypeMap = EMPTY_VALUE_TYPE_MAP,
@@ -218,6 +237,7 @@ class AhAntdConfig {
       AhAntdConfig.other = other;
       AhAntdConfig.table = table;
       AhAntdConfig.fieldMap = fieldMap;
+      AhAntdConfig.transform = transform;
       AhAntdConfig.money = money;
       AhAntdConfig.number = number;
       AhAntdConfig.valueTypeMap = valueTypeMap;
@@ -325,30 +345,76 @@ class AhAntdConfig {
   }
 
   /**
-   * 读取兼容后的文件唯一标识（优先 fieldMap.fileId，依次回退 fileId / zlFileId）。
+   * 读取运行时转换配置。
+   */
+  static getTransformConfig(): IAhTransformConfig {
+    this.getWinCacheKey();
+    // @ts-ignore
+    if (window && window[this.winCacheKey]) {
+      // @ts-ignore
+      return window[this.winCacheKey].transform || {};
+    }
+    return AhAntdConfig.transform || {};
+  }
+
+  /**
+   * 读取映射后的文件唯一标识（优先 fieldMap.fileId，默认回退 fileId）。
    */
   static getFileId(obj?: Record<string, any> | null): string | undefined {
     if (!obj) return undefined;
     const key = this.getFieldMap().fileId || 'fileId';
-    return obj[key] ?? obj.fileId ?? obj.zlFileId;
+    return obj[key] ?? obj.fileId;
   }
 
   /**
-   * 读取兼容后的数据库文件ID（优先 fieldMap.dbFileId，依次回退 dbFileId / zlFileId / fileId）。
+   * 读取映射后的数据库文件ID（优先 fieldMap.dbFileId，依次回退 dbFileId / fileId）。
    */
   static getDbFileId(obj?: Record<string, any> | null): string | undefined {
     if (!obj) return undefined;
     const key = this.getFieldMap().dbFileId || 'dbFileId';
-    return obj[key] ?? obj.dbFileId ?? obj.zlFileId ?? obj.fileId;
+    return obj[key] ?? obj.dbFileId ?? obj.fileId;
   }
 
   /**
-   * 读取兼容后的拖拽项主键（优先 fieldMap.dndKey，依次回退 ahKey / zlKey）。
+   * 读取映射后的拖拽项主键（优先 fieldMap.dndKey，默认回退 ahKey）。
    */
   static getDndKey(obj?: Record<string, any> | null): string | undefined {
     if (!obj) return undefined;
     const key = this.getFieldMap().dndKey || 'ahKey';
-    return obj[key] ?? obj.ahKey ?? obj.zlKey;
+    return obj[key] ?? obj.ahKey;
+  }
+
+  /**
+   * 读取映射/转换后的表单列联动规则：
+   * 依次尝试 transform.resolveFormRules -> fieldMap.formRules -> ahRules，仅返回非空数组，否则返回 []。
+   */
+  static getFormRules(column?: Record<string, any> | null): any[] {
+    if (!column) return [];
+    const custom = this.getTransformConfig().resolveFormRules?.(column);
+    if (Array.isArray(custom) && custom.length > 0) return custom;
+    const key = this.getFieldMap().formRules || 'ahRules';
+    const mapped = column[key];
+    if (Array.isArray(mapped) && mapped.length > 0) return mapped;
+    if (key !== 'ahRules' && Array.isArray(column.ahRules) && column.ahRules.length > 0) {
+      return column.ahRules;
+    }
+    return [];
+  }
+
+  /**
+   * 使用 transform.transformFormColumns 对表单列数组做归一化转换。
+   */
+  static transformFormColumns<T extends Record<string, any>>(columns: T[]): T[] {
+    const fn = this.getTransformConfig().transformFormColumns;
+    return fn ? fn(columns) : columns;
+  }
+
+  /**
+   * 使用 transform.transformFileObj 对文件对象做归一化转换。
+   */
+  static transformFileObj<T extends Record<string, any>>(file: T): T {
+    const fn = this.getTransformConfig().transformFileObj;
+    return fn ? fn(file) : file;
   }
 
   /**
@@ -410,10 +476,6 @@ class AhAntdConfig {
    */
   static getIsDebug(): boolean {
     return AhAntdConfig.isDebug;
-    if (typeof window !== 'undefined') {
-      // @ts-ignore
-      return window[AhAntdConfig.winCacheKey].isDebug;
-    }
   }
 
   /**

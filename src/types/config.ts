@@ -112,3 +112,6 @@ export interface TFileUploadConfig {
    */
   wechatUpload?: IWeChatUploadConfig;
 }
+
+/** @deprecated 请使用 TFileUploadConfig */
+export type TFileUpload2Config = TFileUploadConfig;
