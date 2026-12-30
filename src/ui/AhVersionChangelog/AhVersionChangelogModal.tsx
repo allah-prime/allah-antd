@@ -16,7 +16,9 @@ import {
   formatDisplayVersion,
   formatReleaseDateFull,
   formatReleaseDateShort,
-  getUpdateTypeMeta
+  formatShortGitHash,
+  getUpdateTypeMeta,
+  resolveReleaseCommit
 } from './releaseUtils';
 import type { IAhVersionChangelogModalProps, IReleaseItem } from './types';
 import './index.less';
@@ -56,6 +58,8 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
   initialSelectedKey,
   initialAppFilter = 'all',
   buildCommit = null,
+  showGitHash = false,
+  height,
   showTechDescription = false,
   onLoadDetail,
   onNavigate,
@@ -74,6 +78,10 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
   const [appFilter, setAppFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [commitCopied, setCommitCopied] = useState(false);
+
+  useEffect(() => {
+    setCommitCopied(false);
+  }, [selectedKey, open]);
 
   const detailCacheRef = useRef<Map<string, Partial<IReleaseItem>>>(new Map());
   const [detailTick, setDetailTick] = useState(0);
@@ -108,6 +116,7 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
       return (
         item.version.toLowerCase().includes(q) ||
         formatDisplayVersion(item.version).toLowerCase().includes(q) ||
+        (showGitHash && (item.gitHash || '').toLowerCase().includes(q)) ||
         (item.appName || '').toLowerCase().includes(q) ||
         (item.appShortName || '').toLowerCase().includes(q) ||
         (item.title || '').toLowerCase().includes(q) ||
@@ -115,7 +124,7 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
         (item.description || '').toLowerCase().includes(q)
       );
     });
-  }, [appFilter, items, query]);
+  }, [appFilter, items, query, showGitHash]);
 
   useEffect(() => {
     if (!open || filteredItems.length === 0) return;
@@ -195,13 +204,20 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
     onNavigate?.(href);
   };
 
+  const activeCommit = showGitHash ? resolveReleaseCommit(selectedItem, buildCommit) : null;
+
   const handleCopyCommit = async (): Promise<void> => {
-    if (!buildCommit) return;
-    const ok = await copyTextSafe(buildCommit.full || buildCommit.short);
+    if (!activeCommit) return;
+    const ok = await copyTextSafe(activeCommit.full || activeCommit.short);
     if (!ok) return;
     setCommitCopied(true);
     window.setTimeout(() => setCommitCopied(false), 1800);
   };
+
+  const shellStyle =
+    height !== undefined
+      ? { height: typeof height === 'number' ? `${height}px` : height }
+      : undefined;
 
   const typeMeta = selectedItem ? getUpdateTypeMeta(selectedItem.updateType) : null;
   const isDetailLoading = Boolean(selectedItem && detailLoadingKey === selectedItem.uniqueKey);
@@ -222,7 +238,7 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
       }}
       scrollYStyles={{ padding: 0, borderRadius: 14 }}
     >
-      <div className="ah-changelog-shell">
+      <div className="ah-changelog-shell" style={shellStyle}>
         {!isMobile && (
           <aside className="ah-changelog-rail">
             <div className="ah-changelog-rail-head">
@@ -296,9 +312,16 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
                           ) : null}
                         </div>
                         <div className="ah-changelog-item-meta">
-                          {item.appShortName && (
-                            <span className="ah-changelog-app-tag">{item.appShortName}</span>
-                          )}
+                          <span className="ah-changelog-item-meta-left">
+                            {item.appShortName && (
+                              <span className="ah-changelog-app-tag">{item.appShortName}</span>
+                            )}
+                            {showGitHash && item.gitHash && (
+                              <span className="ah-changelog-item-hash ah-version-mono">
+                                {formatShortGitHash(item.gitHash)}
+                              </span>
+                            )}
+                          </span>
                           <span className="ah-version-numeral">
                             {formatReleaseDateShort(item.releaseTime || item.creTime)}
                           </span>
@@ -384,14 +407,14 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
                   </span>
                   {selectedItem.appName && <span>所属应用：{selectedItem.appName}</span>}
                   {selectedItem.creUserName && <span>发布人：{selectedItem.creUserName}</span>}
-                  {selectedItem.isCurrent && buildCommit && (
-                    <Tooltip title={`点击复制完整提交号：${buildCommit.full}`}>
+                  {activeCommit && (
+                    <Tooltip title={`点击复制完整提交号：${activeCommit.full}`}>
                       <button
                         type="button"
                         onClick={() => void handleCopyCommit()}
                         className="ah-changelog-commit-pill"
                       >
-                        <span>{buildCommit.short}</span>
+                        <span>{activeCommit.short}</span>
                         {commitCopied ? (
                           <CheckOutlined style={{ fontSize: 10 }} />
                         ) : (

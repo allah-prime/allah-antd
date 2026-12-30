@@ -147,6 +147,29 @@ export function formatDisplayVersion(version?: string | null): string {
   return v.startsWith('v') || v.startsWith('V') ? v : `v${v}`;
 }
 
+export function formatShortGitHash(hash?: string | null): string {
+  const trimmed = (hash || '').trim();
+  if (!trimmed) return '';
+  return trimmed.length > 8 ? trimmed.slice(0, 7) : trimmed;
+}
+
+export function resolveReleaseCommit(
+  item?: { gitHash?: string | null; isCurrent?: boolean } | null,
+  buildCommit?: { short: string; full: string } | null
+): { short: string; full: string } | null {
+  const itemHash = (item?.gitHash || '').trim();
+  if (itemHash) {
+    return {
+      short: formatShortGitHash(itemHash),
+      full: itemHash
+    };
+  }
+  if (item?.isCurrent && buildCommit?.short) {
+    return buildCommit;
+  }
+  return null;
+}
+
 export function formatReleaseDateShort(raw?: string | null): string {
   if (!raw) return '—';
   const d = dayjs(raw);

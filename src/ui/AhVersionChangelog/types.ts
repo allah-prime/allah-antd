@@ -24,6 +24,8 @@ export interface IReleaseItem {
   id: string;
   uniqueKey: string;
   version: string;
+  /** 关联代码提交 Git Hash（仅运营/管理员返回与展示） */
+  gitHash?: string;
   description: string;
   format?: ReleaseFormat;
   title?: string;
@@ -77,7 +79,11 @@ export interface IAhReleaseContentProps {
 export interface IAhVersionBadgeProps {
   version?: string;
   prefixLabel?: string;
+  /** 关联代码提交 Git Hash（仅 showGitHash=true 时展示） */
+  gitHash?: string | null;
   commit?: IReleaseBuildCommit | null;
+  /** 是否展示代码提交 Git Hash，默认 false（仅管理员场景开启） */
+  showGitHash?: boolean;
   hasUnread?: boolean;
   loading?: boolean;
   tooltip?: React.ReactNode;
@@ -100,6 +106,10 @@ export interface IAhVersionChangelogModalProps {
   initialSelectedKey?: string;
   initialAppFilter?: string;
   buildCommit?: IReleaseBuildCommit | null;
+  /** 是否展示与检索代码提交 Git Hash，默认 false（仅管理员场景开启） */
+  showGitHash?: boolean;
+  /** 弹窗固定高度（默认 CSS min(740px, calc(100vh - 88px))） */
+  height?: number | string;
   showTechDescription?: boolean;
   /** 按需拉取单条详情（用于列表接口不含正文的场景，如 zhjg-iot） */
   onLoadDetail?: (item: IReleaseItem) => Promise<Partial<IReleaseItem> | string | null>;

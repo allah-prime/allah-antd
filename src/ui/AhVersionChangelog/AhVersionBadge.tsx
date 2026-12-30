@@ -1,6 +1,6 @@
 import { Tooltip } from 'antd';
 import React from 'react';
-import { formatDisplayVersion } from './releaseUtils';
+import { formatDisplayVersion, formatShortGitHash } from './releaseUtils';
 import type { IAhVersionBadgeProps } from './types';
 import './index.less';
 
@@ -12,7 +12,9 @@ import './index.less';
 export const AhVersionBadge: React.FC<IAhVersionBadgeProps> = ({
   version,
   prefixLabel,
+  gitHash,
   commit,
+  showGitHash = false,
   hasUnread = false,
   loading = false,
   tooltip,
@@ -24,12 +26,20 @@ export const AhVersionBadge: React.FC<IAhVersionBadgeProps> = ({
 }) => {
   const formattedVersion = formatDisplayVersion(version);
   const displayVersion = formattedVersion || (loading ? 'v...' : '版本');
-  const floatingLabel = commit?.short
-    ? `${displayVersion} · ${commit.short}`
+  const trimmedHash = (gitHash || '').trim();
+  const effectiveCommit = showGitHash
+    ? trimmedHash
+      ? { short: formatShortGitHash(trimmedHash), full: trimmedHash }
+      : commit?.short
+        ? commit
+        : null
+    : null;
+  const floatingLabel = effectiveCommit?.short
+    ? `${displayVersion} · ${effectiveCommit.short}`
     : displayVersion;
 
-  const defaultTooltip = commit?.full
-    ? `查看版本更新记录（构建 ${commit.full}）`
+  const defaultTooltip = effectiveCommit?.full
+    ? `查看版本更新记录（构建 ${effectiveCommit.full}）`
     : '查看最近更新';
   const resolvedTooltip = tooltip ?? defaultTooltip;
 
@@ -79,6 +89,9 @@ export const AhVersionBadge: React.FC<IAhVersionBadgeProps> = ({
       >
         {prefixLabel && <span className="ah-version-prefix">{prefixLabel}</span>}
         <span className="ah-version-numeral">{displayVersion}</span>
+        {effectiveCommit?.short && (
+          <span className="ah-version-hash ah-version-mono">{effectiveCommit.short}</span>
+        )}
         {hasUnread && <span className="ah-version-unread-dot" aria-hidden="true" />}
       </button>
     </Tooltip>
