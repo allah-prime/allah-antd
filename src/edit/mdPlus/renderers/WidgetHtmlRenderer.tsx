@@ -3,94 +3,12 @@ import type { CodeBlockRendererProps } from '@allahjs/tiptap';
 import { Button, Flex, Modal, Space, Tag, Tooltip, Typography } from 'antd';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CodeFallbackView } from '../utils/missingPeerUtils';
+import { buildSandboxedHtmlDocument, extractHtmlTitle } from './AhHtmlSandbox';
 
 const MIN_HEIGHT = 160;
 const MAX_HEIGHT = 820;
 const DEFAULT_HEIGHT = 300;
 const MODAL_HEIGHT = 640;
-
-const CSP_META =
-  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:;" />';
-
-const BASE_STYLES = `<style>
-  *, *::before, *::after { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: #fff;
-    color: rgba(0, 0, 0, 0.88);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-    font-size: 14px;
-    line-height: 1.5714;
-  }
-  #__md_widget_root__ { padding: 12px; overflow-x: auto; }
-</style>`;
-
-function extractWidgetTitle(rawHtml: string): string {
-  const match = rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (!match) {
-    return '交互式小工具';
-  }
-  const cleaned = match[1].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-  return cleaned ? cleaned.slice(0, 40) : '交互式小工具';
-}
-
-function buildBridgeScript(widgetId: string): string {
-  const safeId = JSON.stringify(widgetId);
-  return `<script>
-(function () {
-  var WIDGET_ID = ${safeId};
-  function reportHeight() {
-    var root = document.getElementById('__md_widget_root__');
-    var h = root
-      ? Math.ceil(root.getBoundingClientRect().height)
-      : Math.max(document.body ? document.body.scrollHeight : 0, 160);
-    window.parent.postMessage({ type: 'md-widget:resize', id: WIDGET_ID, height: h }, '*');
-  }
-  function ask(prompt) {
-    if (typeof prompt === 'string' && prompt.trim()) {
-      window.parent.postMessage({ type: 'md-widget:ask', id: WIDGET_ID, prompt: prompt.trim().slice(0, 2000) }, '*');
-    }
-  }
-  var api = { ask: ask };
-  window.aiWidget = api;
-  window.llmWidget = api;
-  window.addEventListener('load', reportHeight);
-  if (typeof ResizeObserver !== 'undefined') {
-    var ro = new ResizeObserver(reportHeight);
-    var target = document.getElementById('__md_widget_root__') || document.body;
-    if (target) ro.observe(target);
-  }
-  setTimeout(reportHeight, 60);
-})();
-</script>`;
-}
-
-function buildSandboxedDocument(rawHtml: string, widgetId: string): string {
-  // 先剥离 HTML 注释（含未闭合），避免注释里的假 <head>/<html> 干扰 CSP 注入与结构判断
-  const trimmed = rawHtml.replace(/<!--[\s\S]*?-->/g, '').replace(/<!--[\s\S]*$/, '').trim();
-  const bridge = buildBridgeScript(widgetId);
-  const headInjection = `<meta charset="utf-8" />${CSP_META}${BASE_STYLES}`;
-
-  if (/<html[\s>]/i.test(trimmed)) {
-    let doc = trimmed;
-    if (/<head[\s>]/i.test(doc)) {
-      doc = doc.replace(/<head([^>]*)>/i, `<head$1>${headInjection}`);
-    } else {
-      doc = doc.replace(/<html([^>]*)>/i, `<html$1><head>${headInjection}</head>`);
-    }
-    if (/<\/body>/i.test(doc)) {
-      return doc.replace(/<\/body>/i, `${bridge}</body>`);
-    }
-    return `${doc}${bridge}`;
-  }
-
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>${headInjection}</head>
-<body><div id="__md_widget_root__">${trimmed}</div>${bridge}</body>
-</html>`;
-}
 
 export interface WidgetHtmlRendererProps extends CodeBlockRendererProps {
   onAsk?: (question: string) => void;
@@ -116,13 +34,17 @@ export const WidgetHtmlRenderer: React.FC<WidgetHtmlRendererProps> = ({
   const [zoomOpen, setZoomOpen] = useState(false);
   const [resetKey, setResetKey] = useState(0);
 
-  const title = useMemo(() => extractWidgetTitle(code), [code]);
+  const title = useMemo(() => extractHtmlTitle(code, '交互式小工具'), [code]);
   const expectedId = `${widgetId}-${resetKey}`;
   const modalExpectedId = `${widgetId}-modal-${resetKey}`;
 
-  const srcDoc = useMemo(() => buildSandboxedDocument(code, expectedId), [code, expectedId]);
+  const srcDoc = useMemo(
+    () => buildSandboxedHtmlDocument(code, expectedId, { reportResize: true }),
+    [code, expectedId]
+  );
   const modalSrcDoc = useMemo(
-    () => (zoomOpen ? buildSandboxedDocument(code, modalExpectedId) : ''),
+    () =>
+      zoomOpen ? buildSandboxedHtmlDocument(code, modalExpectedId, { reportResize: true }) : '',
     [zoomOpen, code, modalExpectedId]
   );
 

@@ -9,6 +9,14 @@ import { UiCardRenderer } from './renderers/UiCardRenderer';
 import { WidgetHtmlRenderer } from './renderers/WidgetHtmlRenderer';
 import type { IMdPlusConfig } from './types';
 
+export {
+  AhHtmlSandbox,
+  OFFLINE_HTML_CSP_META,
+  buildSandboxedHtmlDocument,
+  extractHtmlTitle,
+  type IAhHtmlSandboxProps,
+  type IBuildSandboxedHtmlOptions
+} from './renderers/AhHtmlSandbox';
 export { createMdPlusSlashItems } from './slashItems';
 export type { IMdPlusConfig, IMdPlusFeatures } from './types';
 export { exportChartImage } from './utils/chartImageExport';

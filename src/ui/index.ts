@@ -210,4 +210,41 @@ export type {
   AhSourceMarkProps,
   AhSourceMarkSize
 } from './AhSourceMark';
+export {
+  AhReleaseContent,
+  AhReleaseNoticeList,
+  AhVersionBadge,
+  AhVersionChangelogModal,
+  RELEASE_SEEN_CHANGE_EVENT,
+  compareSemver,
+  copyTextSafe,
+  detectReleaseFormat,
+  extractVersionHeadline,
+  formatDisplayVersion,
+  formatReleaseDateFull,
+  formatReleaseDateShort,
+  getReleaseTimeMs,
+  getUpdateTypeMeta,
+  isFullHtmlContent,
+  isMajorVersion,
+  isNewerThanWatermark,
+  isPublishedVersion,
+  readReleaseWatermark,
+  sortReleaseItems,
+  stripHtmlAndMarkdown,
+  useReleaseSeen,
+  writeReleaseWatermark
+} from './AhVersionChangelog';
+export type {
+  IAhReleaseContentProps,
+  IAhReleaseNoticeListProps,
+  IAhVersionBadgeProps,
+  IAhVersionChangelogModalProps,
+  IReleaseAppMeta,
+  IReleaseBuildCommit,
+  IReleaseItem,
+  IReleaseUpdateTypeMeta,
+  IReleaseWatermark,
+  ReleaseFormat
+} from './AhVersionChangelog';
 

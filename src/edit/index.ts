@@ -27,12 +27,21 @@ export type {
 export { default as AhNotion } from './AhNotion';
 export type { IAhNotionProps } from './AhNotion';
 export {
+  AhHtmlSandbox,
+  OFFLINE_HTML_CSP_META,
+  buildSandboxedHtmlDocument,
   createMdPlusRenderers,
   createMdPlusSlashItems,
   exportChartImage,
   exportRowsToCsv,
+  extractHtmlTitle,
   isApiPath,
   resolveSafeLink,
   triggerSafeNavigate
 } from './mdPlus';
-export type { IMdPlusConfig, IMdPlusFeatures } from './mdPlus';
+export type {
+  IAhHtmlSandboxProps,
+  IBuildSandboxedHtmlOptions,
+  IMdPlusConfig,
+  IMdPlusFeatures
+} from './mdPlus';
