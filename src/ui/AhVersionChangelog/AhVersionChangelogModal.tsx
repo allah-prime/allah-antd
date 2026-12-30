@@ -12,11 +12,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import AhModal from '../AhModal';
 import { AhReleaseContent } from './AhReleaseContent';
 import {
+  compareSemver,
   copyTextSafe,
   formatDisplayVersion,
   formatReleaseDateFull,
   formatReleaseDateShort,
   formatShortGitHash,
+  getReleaseTimeMs,
   getUpdateTypeMeta,
   resolveReleaseCommit
 } from './releaseUtils';
@@ -204,7 +206,57 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
     onNavigate?.(href);
   };
 
-  const activeCommit = showGitHash ? resolveReleaseCommit(selectedItem, buildCommit) : null;
+  const { isMultiApp, latestItemByApp, latestKeyByApp } = useMemo(() => {
+    const appSet = new Set<string>();
+    apps.forEach((a) => {
+      const k = a.appAlias || a.infoId;
+      if (k) appSet.add(k);
+    });
+    items.forEach((i) => {
+      const k = i.appAlias || i.infoId;
+      if (k) appSet.add(k);
+    });
+    const byApp = new Map<string, IReleaseItem>();
+    items.forEach((item) => {
+      const key = item.appAlias || item.infoId || '';
+      if (!key) return;
+      const prev = byApp.get(key);
+      if (!prev) {
+        byApp.set(key, item);
+        return;
+      }
+      const tsCurr = getReleaseTimeMs(item);
+      const tsPrev = getReleaseTimeMs(prev);
+      if (tsCurr > tsPrev || (tsCurr === tsPrev && compareSemver(item.version, prev.version) > 0)) {
+        byApp.set(key, item);
+      }
+    });
+    const keyMap = new Map<string, string>();
+    byApp.forEach((val, key) => {
+      keyMap.set(key, val.uniqueKey);
+    });
+    return {
+      isMultiApp: appSet.size > 1,
+      latestItemByApp: byApp,
+      latestKeyByApp: keyMap
+    };
+  }, [apps, items]);
+
+  const isItemCurrent = (item?: IReleaseItem | null): boolean => {
+    if (!item) return false;
+    if (isMultiApp) {
+      return latestKeyByApp.get(item.appAlias || item.infoId || '') === item.uniqueKey;
+    }
+    return Boolean(item.isCurrent);
+  };
+
+  const selectedIsCurrent = isItemCurrent(selectedItem);
+  const activeCommit = showGitHash
+    ? resolveReleaseCommit(
+        selectedItem ? { gitHash: selectedItem.gitHash, isCurrent: selectedIsCurrent } : null,
+        buildCommit
+      )
+    : null;
 
   const handleCopyCommit = async (): Promise<void> => {
     if (!activeCommit) return;
@@ -266,16 +318,25 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
                 >
                   全部
                 </button>
-                {apps.map((app) => (
-                  <button
-                    key={app.appAlias || app.infoId}
-                    type="button"
-                    onClick={() => setAppFilter(app.appAlias)}
-                    className={`ah-changelog-chip ${appFilter === app.appAlias ? 'is-active' : ''}`}
-                  >
-                    {app.shortName}
-                  </button>
-                ))}
+                {apps.map((app) => {
+                  const appKey = app.appAlias || app.infoId;
+                  const latestVer = latestItemByApp.get(appKey)?.version || app.version;
+                  return (
+                    <button
+                      key={appKey}
+                      type="button"
+                      onClick={() => setAppFilter(app.appAlias)}
+                      className={`ah-changelog-chip ${appFilter === app.appAlias ? 'is-active' : ''}`}
+                    >
+                      <span>{app.shortName}</span>
+                      {latestVer && (
+                        <span className="ah-changelog-chip-ver ah-version-numeral">
+                          {formatDisplayVersion(latestVer)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -290,6 +351,7 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
                 filteredItems.map((item) => {
                   const active = selectedItem?.uniqueKey === item.uniqueKey;
                   const tm = getUpdateTypeMeta(item.updateType);
+                  const itemIsCurrent = isItemCurrent(item);
                   return (
                     <button
                       key={item.uniqueKey}
@@ -299,33 +361,72 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
                     >
                       <span className="ah-changelog-dot" aria-hidden="true" />
                       <div className="ah-changelog-item-body">
-                        <div className="ah-changelog-item-top">
-                          <span className="ah-changelog-item-ver ah-version-numeral">
-                            {formatDisplayVersion(item.version)}
-                          </span>
-                          {item.isCurrent ? (
-                            <span className="ah-changelog-badge-current">最新</span>
-                          ) : tm ? (
-                            <span className={`ah-changelog-type ah-changelog-type--${tm.tone}`}>
-                              {tm.label}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="ah-changelog-item-meta">
-                          <span className="ah-changelog-item-meta-left">
-                            {item.appShortName && (
-                              <span className="ah-changelog-app-tag">{item.appShortName}</span>
-                            )}
-                            {showGitHash && item.gitHash && (
-                              <span className="ah-changelog-item-hash ah-version-mono">
-                                {formatShortGitHash(item.gitHash)}
+                        {isMultiApp ? (
+                          <>
+                            <div className="ah-changelog-item-top">
+                              <span className="ah-changelog-item-title-group">
+                                <span className="ah-changelog-item-app">
+                                  {item.appShortName || item.appName || '系统'}
+                                </span>
+                                <span className="ah-changelog-item-ver-pill ah-version-numeral">
+                                  {formatDisplayVersion(item.version)}
+                                </span>
                               </span>
-                            )}
-                          </span>
-                          <span className="ah-version-numeral">
-                            {formatReleaseDateShort(item.releaseTime || item.creTime)}
-                          </span>
-                        </div>
+                              {itemIsCurrent ? (
+                                <span className="ah-changelog-badge-current">当前</span>
+                              ) : tm ? (
+                                <span className={`ah-changelog-type ah-changelog-type--${tm.tone}`}>
+                                  {tm.label}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="ah-changelog-item-meta">
+                              <span className="ah-changelog-item-meta-left">
+                                {itemIsCurrent && tm && (
+                                  <span className="ah-changelog-item-type-text">{tm.label}</span>
+                                )}
+                                {showGitHash && item.gitHash && (
+                                  <span className="ah-changelog-item-hash ah-version-mono">
+                                    {formatShortGitHash(item.gitHash)}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="ah-version-numeral">
+                                {formatReleaseDateShort(item.releaseTime || item.creTime)}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="ah-changelog-item-top">
+                              <span className="ah-changelog-item-ver ah-version-numeral">
+                                {formatDisplayVersion(item.version)}
+                              </span>
+                              {itemIsCurrent ? (
+                                <span className="ah-changelog-badge-current">最新</span>
+                              ) : tm ? (
+                                <span className={`ah-changelog-type ah-changelog-type--${tm.tone}`}>
+                                  {tm.label}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="ah-changelog-item-meta">
+                              <span className="ah-changelog-item-meta-left">
+                                {item.appShortName && (
+                                  <span className="ah-changelog-app-tag">{item.appShortName}</span>
+                                )}
+                                {showGitHash && item.gitHash && (
+                                  <span className="ah-changelog-item-hash ah-version-mono">
+                                    {formatShortGitHash(item.gitHash)}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="ah-version-numeral">
+                                {formatReleaseDateShort(item.releaseTime || item.creTime)}
+                              </span>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </button>
                   );
@@ -351,7 +452,7 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
                 }}
                 options={filteredItems.map((item) => ({
                   value: item.uniqueKey,
-                  label: `${item.appShortName ? `${item.appShortName} ` : ''}${formatDisplayVersion(item.version)}${item.isCurrent ? '（最新）' : ''} · ${formatReleaseDateShort(item.releaseTime || item.creTime)}`
+                  label: `${item.appShortName ? `${item.appShortName} ` : ''}${formatDisplayVersion(item.version)}${isItemCurrent(item) ? (isMultiApp ? '（当前）' : '（最新）') : ''} · ${formatReleaseDateShort(item.releaseTime || item.creTime)}`
                 }))}
               />
               <Button
@@ -370,20 +471,36 @@ export const AhVersionChangelogModal: React.FC<IAhVersionChangelogModalProps> = 
             <div className="ah-changelog-header-info">
               <div className="ah-changelog-title-row">
                 <h2 className="ah-changelog-heading ah-version-numeral">
-                  {selectedItem ? formatDisplayVersion(selectedItem.version) : '版本更新记录'}
+                  {selectedItem ? (
+                    isMultiApp && selectedItem.appShortName ? (
+                      <>
+                        <span className="ah-changelog-heading-app">
+                          {selectedItem.appShortName}
+                        </span>
+                        <span className="ah-changelog-heading-sep" aria-hidden="true">
+                          ·
+                        </span>
+                        <span>{formatDisplayVersion(selectedItem.version)}</span>
+                      </>
+                    ) : (
+                      formatDisplayVersion(selectedItem.version)
+                    )
+                  ) : (
+                    '版本更新记录'
+                  )}
                 </h2>
-                {selectedItem?.appShortName && (
+                {!isMultiApp && selectedItem?.appShortName && (
                   <span className="ah-changelog-badge-app">{selectedItem.appShortName}</span>
                 )}
                 {selectedItem && (
                   <span
                     className={
-                      selectedItem.isCurrent
+                      selectedIsCurrent
                         ? 'ah-changelog-badge-current'
                         : 'ah-changelog-badge-history'
                     }
                   >
-                    {selectedItem.isCurrent ? '最新发布' : '历史版本'}
+                    {selectedIsCurrent ? (isMultiApp ? '当前版本' : '最新发布') : '历史版本'}
                   </span>
                 )}
                 {typeMeta && (
