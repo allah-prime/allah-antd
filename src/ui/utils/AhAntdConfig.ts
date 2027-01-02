@@ -52,7 +52,7 @@ type TAreaRequestConfig = {
 
 type IOtherConfig = {
   // 自定义图表的位置
-  iconPath?: string[];
+  iconPath?: string | string[];
 };
 
 /**
